@@ -9,7 +9,7 @@ Dự án **CardioXAI Mobile** được phát triển trên nền tảng **Flutte
 1. Mở phần mềm **Android Studio**.
 2. Chọn **File** $\rightarrow$ **Open...** và chọn đường dẫn thư mục:
    ```text
-   C:\Users\ADMIN\.gemini\antigravity\scratch\cardio_xai_project\mobile_app
+   D:\\cardio_xai_project\mobile_app
    ```
 3. Đảm bảo bạn đã cài đặt 2 plugin: **Flutter** và **Dart** trong phần *Settings $\rightarrow$ Plugins*.
 
@@ -50,3 +50,4 @@ Hệ thống đã được thiết kế sẵn để liên kết trực tiếp v�
 - Khi chạy trên **Android Emulator**: `http://10.0.2.2:8000`
 - Khi chạy trên **Điện thoại thật (Cùng mạng Wifi)**: `http://<IP_MÁY_TÍNH>:8000` (ví dụ: `http://192.168.1.5:8000`)
 - Khi chạy thử trên **Trình duyệt**: `http://localhost:8501` (Giao diện Web đồng bộ dữ liệu thời gian thực).
+

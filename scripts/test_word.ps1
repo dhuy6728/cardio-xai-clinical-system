@@ -1,4 +1,4 @@
-$filePath = "C:\Users\ADMIN\.gemini\antigravity\scratch\cardio_xai_project\docs\Bao_Cao_Phase_1_2.docx"
+$filePath = "D:\\cardio_xai_project\docs\Bao_Cao_Phase_1_2.docx"
 
 try {
     $word = New-Object -ComObject Word.Application
@@ -11,3 +11,4 @@ try {
 } catch {
     Write-Output "FAILED: $($_.Exception.Message)"
 }
+
