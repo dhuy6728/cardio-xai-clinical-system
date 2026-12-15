@@ -47,7 +47,7 @@ from src.articles import (
 
 # Page Configuration
 st.set_page_config(
-    page_title="CardioCare AI - Nền tảng y tế tim mạch thông minh",
+    page_title="HeathCare AI - Nền tảng y tế tim mạch thông minh",
     page_icon="🫀",
     layout="wide",
     initial_sidebar_state="expanded",

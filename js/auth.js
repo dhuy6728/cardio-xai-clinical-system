@@ -1,12 +1,19 @@
+﻿/**
 /**
-/**
- * CardioCare AI - Authentication & Session Management
+ * HealthCare AI - Authentication & Session Management
  * Đồng bộ logic đăng nhập, đăng ký và vai trò người dùng (Bác sĩ / Bệnh nhân)
  * Hỗ trợ Dual-Storage: LocalStorage + Cloud Firestore collection "users"
  */
 
-const USER_SESSION_KEY = 'cardiocare_current_user';
-const USERS_REPO_KEY = 'cardiocare_registered_users';
+const USER_SESSION_KEY = 'healthcare_current_user';
+const USERS_REPO_KEY = 'healthcare_registered_users';
+
+function withTimeout(promise, ms = 4000) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('Firestore timeout')), ms))
+  ]);
+}
 
 // Lấy thông tin người dùng đang đăng nhập
 function getCurrentUser() {
@@ -86,7 +93,7 @@ async function registerUser({ email, phone, password, fullName, role = 'patient'
   const newUser = {
     id: Date.now(),
     fullName: cleanName,
-    email: cleanEmail || `${cleanPhone}@cardiocare.vn`,
+    email: cleanEmail || `${cleanPhone}@healthcare.vn`,
     phone: cleanPhone || null,
     password: password,
     role: role, // 'patient' hoặc 'doctor'
@@ -96,17 +103,18 @@ async function registerUser({ email, phone, password, fullName, role = 'patient'
   users.push(newUser);
   saveRegisteredUsers(users);
 
-  // Đồng bộ lên Firebase Firestore nếu có kết nối
+  // Đồng bộ lên Firebase Firestore nếu có kết nối (lưu kèm password để đồng bộ với Mobile/thiết bị khác)
   if (typeof isFirebaseConfigured === 'function' && isFirebaseConfigured() && typeof db !== 'undefined' && db) {
     try {
-      await db.collection('users').doc(String(newUser.id)).set({
+      await withTimeout(db.collection('users').doc(String(newUser.id)).set({
         id: newUser.id,
         full_name: newUser.fullName,
         email: newUser.email,
         phone: newUser.phone,
+        password: newUser.password,
         role: newUser.role,
         created_at: newUser.createdAt
-      });
+      }, { merge: true }));
       console.log("Đã đồng bộ tài khoản mới lên Firestore collection 'users'");
     } catch (err) {
       console.warn("Lưu tài khoản lên Firestore lưu ý:", err);
@@ -146,19 +154,19 @@ async function loginUser({ identifier, password, role }) {
   // Thử tìm trên Firebase Firestore nếu máy chưa có
   if (!matchedUser && typeof isFirebaseConfigured === 'function' && isFirebaseConfigured() && typeof db !== 'undefined' && db) {
     try {
-      const snap = await db.collection('users').get();
+      const snap = await withTimeout(db.collection('users').get());
       snap.forEach(doc => {
         const d = doc.data();
         const dEmail = (d.email || '').toLowerCase();
         const dPhone = (d.phone || '').trim();
-        if (dEmail === cleanId || dPhone === cleanId || dEmail.startsWith(`${cleanId}@`)) {
+        if (dEmail === cleanId || dPhone === cleanId || (dEmail && dEmail.startsWith(`${cleanId}@`))) {
           matchedUser = {
             id: d.id || doc.id,
             fullName: d.full_name || d.fullName || 'Người dùng',
             email: d.email,
             phone: d.phone,
-            role: d.role || role || 'patient',
-            password: password // Giả lập khớp nếu từ cloud
+            role: d.role || 'patient',
+            password: d.password || null
           };
         }
       });
@@ -175,9 +183,16 @@ async function loginUser({ identifier, password, role }) {
     throw new Error("Mật khẩu không chính xác! Vui lòng kiểm tra lại.");
   }
 
-  // Cập nhật vai trò nếu người dùng chọn vai trò cụ thể khi đăng nhập
-  if (role) {
-    matchedUser.role = role;
+  // Kiểm tra vai trò tài khoản: không cho phép đăng nhập chéo vai trò
+  const actualRole = matchedUser.role || 'patient';
+  if (role && actualRole !== role) {
+    if (actualRole === 'patient' && role === 'doctor') {
+      throw new Error("Tài khoản này đã được đăng ký với vai trò Bệnh nhân, không thể đăng nhập bên cổng Bác sĩ!");
+    }
+    if (actualRole === 'doctor' && role === 'patient') {
+      throw new Error("Tài khoản này đã được đăng ký với vai trò Bác sĩ, không thể đăng nhập bên cổng Bệnh nhân!");
+    }
+    throw new Error("Vai trò tài khoản không khớp với cổng đăng nhập!");
   }
 
   const sessionData = {
@@ -185,7 +200,7 @@ async function loginUser({ identifier, password, role }) {
     fullName: matchedUser.fullName || matchedUser.full_name || 'Người dùng',
     email: matchedUser.email,
     phone: matchedUser.phone,
-    role: matchedUser.role || 'patient'
+    role: actualRole
   };
 
   setCurrentUser(sessionData);

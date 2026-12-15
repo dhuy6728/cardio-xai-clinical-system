@@ -23,6 +23,7 @@ class UserRegisterRequest(BaseModel):
 class UserLoginRequest(BaseModel):
     email: str = Field(..., example="bacsi@benhvien.vn", description="Email đăng nhập")
     password: str = Field(..., example="matkhau123", description="Mật khẩu")
+    role: Optional[str] = Field(None, description="Vai trò đăng nhập (patient hoặc doctor)")
 
 
 class ChangePasswordRequest(BaseModel):

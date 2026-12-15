@@ -1,5 +1,5 @@
-/**
- * CardioCare AI - Cardiovascular AI Inference Engine
+﻿/**
+ * HealthCare AI - Cardiovascular AI Inference Engine
  * Approximates Gradient Boosting / Logistic Regression risk function
  * and SHAP factor impact attributions based on ESC / AHA guidelines.
  */

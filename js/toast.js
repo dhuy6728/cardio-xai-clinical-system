@@ -1,5 +1,5 @@
-/**
- * CardioCare AI - Toast Notification System
+﻿/**
+ * HealthCare AI - Toast Notification System
  */
 
 let toastTimeout = null;

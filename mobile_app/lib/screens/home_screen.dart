@@ -345,7 +345,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Icon(Icons.favorite, color: Colors.redAccent, size: 22),
             SizedBox(width: 8),
             Text(
-              "CardioCare Sức khỏe",
+              "HealthCare",
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
             ),
           ],
@@ -400,16 +400,18 @@ class _HomeScreenState extends State<HomeScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              "Xin chào, ${widget.user['full_name'] ?? 'Bạn'}!",
+                              "Xin chào, ${widget.user['full_name'] ?? ((widget.user['role'] ?? 'patient') == 'doctor' ? 'Bác sĩ' : 'Bạn')}!",
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 15,
                               ),
                             ),
-                            const Text(
-                              "Cùng chăm sóc và bảo vệ trái tim mỗi ngày",
-                              style: TextStyle(color: Color(0xFFE0F2FE), fontSize: 12),
+                            Text(
+                              (widget.user['role'] ?? 'patient') == 'doctor'
+                                  ? "Hệ thống hỗ trợ hội chẩn & giải thích lâm sàng XAI"
+                                  : "Cùng chăm sóc và bảo vệ trái tim mỗi ngày",
+                              style: const TextStyle(color: Color(0xFFE0F2FE), fontSize: 12),
                             ),
                           ],
                         ),
@@ -419,10 +421,18 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 14),
                   ElevatedButton.icon(
                     onPressed: widget.onNavigateToAssessment,
-                    icon: const Icon(Icons.monitor_heart, color: Color(0xFF0F4C81), size: 18),
-                    label: const Text(
-                      "Tự đánh giá nguy cơ ngay",
-                      style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF0F4C81), fontSize: 13),
+                    icon: Icon(
+                      (widget.user['role'] ?? 'patient') == 'doctor'
+                          ? Icons.medical_services_outlined
+                          : Icons.monitor_heart,
+                      color: const Color(0xFF0F4C81),
+                      size: 18,
+                    ),
+                    label: Text(
+                      (widget.user['role'] ?? 'patient') == 'doctor'
+                          ? "Khám lâm sàng & phân tích XAI"
+                          : "Tự đánh giá nguy cơ ngay",
+                      style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF0F4C81), fontSize: 13),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,

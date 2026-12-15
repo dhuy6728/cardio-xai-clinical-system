@@ -9,17 +9,17 @@ import 'services/firebase_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await FirebaseService.initialize();
-  runApp(const CardioCareApp());
+  runApp(const HealthCareApp());
 }
 
-class CardioCareApp extends StatefulWidget {
-  const CardioCareApp({super.key});
+class HealthCareApp extends StatefulWidget {
+  const HealthCareApp({super.key});
 
   @override
-  State<CardioCareApp> createState() => _CardioCareAppState();
+  State<HealthCareApp> createState() => _HealthCareAppState();
 }
 
-class _CardioCareAppState extends State<CardioCareApp> {
+class _HealthCareAppState extends State<HealthCareApp> {
   // Mặc định kết nối tới máy chủ FastAPI
   String _apiHost = "http://10.0.2.2:8000";
 
@@ -32,7 +32,7 @@ class _CardioCareAppState extends State<CardioCareApp> {
     final primaryColor = isDoctor ? const Color(0xFF0F4C81) : const Color(0xFF0284C7);
 
     return MaterialApp(
-      title: 'CardioCare AI',
+      title: 'HealthCare',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -63,7 +63,6 @@ class _CardioCareAppState extends State<CardioCareApp> {
               user: _currentUser!,
               apiHost: _apiHost,
               onHostChanged: (newHost) => setState(() => _apiHost = newHost),
-              onRoleChanged: (newRole) => setState(() => _currentUser!['role'] = newRole),
               onLogout: () => setState(() => _currentUser = null),
             ),
     );
@@ -74,7 +73,6 @@ class MainNavigation extends StatefulWidget {
   final Map<String, dynamic> user;
   final String apiHost;
   final ValueChanged<String> onHostChanged;
-  final ValueChanged<String> onRoleChanged;
   final VoidCallback onLogout;
 
   const MainNavigation({
@@ -82,7 +80,6 @@ class MainNavigation extends StatefulWidget {
     required this.user,
     required this.apiHost,
     required this.onHostChanged,
-    required this.onRoleChanged,
     required this.onLogout,
   });
 
@@ -127,7 +124,6 @@ class _MainNavigationState extends State<MainNavigation> {
           user: widget.user,
           apiHost: widget.apiHost,
           onLogout: widget.onLogout,
-          onRoleChanged: widget.onRoleChanged,
         ),
       ];
 
@@ -156,32 +152,36 @@ class _MainNavigationState extends State<MainNavigation> {
     } else {
       // 2. GIAO DIỆN BÁC SĨ
       screens = [
-        // Tab 0: Khám lâm sàng & XAI (Có nhập Tên bệnh nhân)
+        // Tab 0: Cẩm nang y khoa & Hướng dẫn ESC
+        HomeScreen(
+          user: widget.user,
+          apiHost: widget.apiHost,
+          onNavigateToAssessment: () => setState(() => _currentIndex = 1),
+        ),
+        // Tab 1: Khám lâm sàng & XAI (Có nhập Tên bệnh nhân)
         AssessmentScreen(
           apiHost: widget.apiHost,
           user: widget.user,
         ),
-        // Tab 1: Kho lưu trữ bệnh án (Quản lý theo Tên bệnh nhân)
+        // Tab 2: Kho lưu trữ bệnh án (Quản lý theo Tên bệnh nhân)
         HistoryScreen(
           apiHost: widget.apiHost,
           user: widget.user,
-        ),
-        // Tab 2: Cẩm nang y khoa & Hướng dẫn ESC
-        HomeScreen(
-          user: widget.user,
-          apiHost: widget.apiHost,
-          onNavigateToAssessment: () => setState(() => _currentIndex = 0),
         ),
         // Tab 3: Cá nhân
         ProfileScreen(
           user: widget.user,
           apiHost: widget.apiHost,
           onLogout: widget.onLogout,
-          onRoleChanged: widget.onRoleChanged,
         ),
       ];
 
       destinations = [
+        NavigationDestination(
+          icon: const Icon(Icons.menu_book_outlined),
+          selectedIcon: Icon(Icons.menu_book, color: themeColor),
+          label: 'Cẩm nang',
+        ),
         NavigationDestination(
           icon: const Icon(Icons.medical_services_outlined),
           selectedIcon: Icon(Icons.medical_services, color: themeColor),
@@ -191,11 +191,6 @@ class _MainNavigationState extends State<MainNavigation> {
           icon: const Icon(Icons.folder_shared_outlined),
           selectedIcon: Icon(Icons.folder_shared, color: themeColor),
           label: 'Kho lưu trữ',
-        ),
-        NavigationDestination(
-          icon: const Icon(Icons.menu_book_outlined),
-          selectedIcon: Icon(Icons.menu_book, color: themeColor),
-          label: 'Cẩm nang',
         ),
         NavigationDestination(
           icon: const Icon(Icons.badge_outlined),

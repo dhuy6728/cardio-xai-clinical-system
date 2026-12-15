@@ -1,5 +1,5 @@
 Model,ROC-AUC,Recall,Precision,F1-Score,Accuracy,Inference_Sec
-XGBoost (Optuna Tuned),0.8009,0.8099,0.7517,0.7797,0.7325,0.015
-XGBoost (Baseline),0.7996,0.8052,0.7505,0.7769,0.7297,0.015
-Random Forest,0.7979,0.8129,0.747,0.7785,0.7297,0.0869
-Support Vector Machine (SVM),0.7856,0.8208,0.7444,0.7807,0.7305,4.4599
+XGBoost (Optuna Tuned),0.8016,0.6936,0.7498,0.7206,0.7337,0.0292
+XGBoost (Baseline),0.8003,0.6907,0.752,0.72,0.7341,0.0185
+Random Forest,0.7998,0.6883,0.7539,0.7196,0.7344,0.073
+Support Vector Machine (SVM),0.7875,0.6731,0.755,0.7117,0.73,4.5373

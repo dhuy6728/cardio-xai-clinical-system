@@ -146,6 +146,9 @@ def tune_xgboost_optuna(
     )
 
     skf = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_STATE)
+    neg_count = int((y_train == 0).sum())
+    pos_count = max(int((y_train == 1).sum()), 1)
+    scale_pos_weight = neg_count / pos_count
 
     def objective(trial: optuna.Trial) -> float:
         params = {
@@ -158,6 +161,7 @@ def tune_xgboost_optuna(
             "gamma": trial.suggest_float("gamma", 0.0, 5.0, step=0.5),
             "reg_alpha": trial.suggest_float("reg_alpha", 1e-3, 10.0, log=True),
             "reg_lambda": trial.suggest_float("reg_lambda", 1e-3, 10.0, log=True),
+            "scale_pos_weight": scale_pos_weight,
             "random_state": RANDOM_STATE,
             "eval_metric": "logloss",
             "use_label_encoder": False,

@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tự đánh giá nguy cơ tim mạch - CardioCare AI</title>
+  <title>Tự đánh giá nguy cơ tim mạch - HealthCare AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -24,7 +24,7 @@
           </div>
           <div>
             <div class="font-extrabold text-xl tracking-tight text-slate-900 flex items-center gap-1.5">
-              CardioCare <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">AI</span>
+              HealthCare <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">AI</span>
             </div>
             <p class="text-xs text-slate-500 hidden sm:block">Trợ lý sức khỏe tim mạch & hội chẩn y khoa</p>
           </div>
@@ -133,13 +133,20 @@
           </div>
         </div>
 
-        <!-- 2. Blood pressure & biochemistry -->
+        <!-- 2. Blood pressure & biochemistry / Symptom screening -->
         <div>
-          <h3 class="text-base font-bold text-slate-800 border-b pb-2 mb-4 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-sky-600 text-white text-xs flex items-center justify-center font-bold">2</span>
-            Huyết áp & chỉ số xét nghiệm máu
-          </h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2 mb-4">
+            <h3 id="sec2-title" class="text-base font-bold text-slate-800 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-sky-600 text-white text-xs flex items-center justify-center font-bold">2</span>
+              Huyết áp & chỉ số xét nghiệm máu
+            </h3>
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-sky-50 cursor-pointer text-xs font-semibold text-slate-700 transition">
+              <input type="checkbox" id="p-symptom-mode" onchange="togglePatientSymptomMode()" class="w-4 h-4 text-sky-600 rounded">
+              <span>Tôi chưa có máy đo huyết áp (Sàng lọc triệu chứng)</span>
+            </label>
+          </div>
+
+          <div id="p-biochem-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Huyết áp tối đa (Tâm thu - mmHg):</label>
               <input type="number" id="p-ap-hi" min="60" max="260" placeholder="Chỉ số tối đa" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 outline-none text-sm font-bold text-sky-700">
@@ -152,6 +159,7 @@
               <label class="block text-xs font-semibold text-slate-700 mb-1">Mức Cholesterol trong máu:</label>
               <select id="p-chol" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 outline-none text-sm bg-white font-medium">
                 <option value="" disabled selected>Chọn mức cholesterol</option>
+                <option value="0">Chưa xét nghiệm / Không rõ (Ước lượng mức nền)</option>
                 <option value="1">Mức 1: Bình thường (&lt; 5.2 mmol/L)</option>
                 <option value="2">Mức 2: Hơi cao / Ranh giới (5.2 - 6.2 mmol/L)</option>
                 <option value="3">Mức 3: Rất cao (&gt; 6.2 mmol/L)</option>
@@ -161,11 +169,35 @@
               <label class="block text-xs font-semibold text-slate-700 mb-1">Đường huyết lúc đói (Glucose):</label>
               <select id="p-gluc" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 outline-none text-sm bg-white font-medium">
                 <option value="" disabled selected>Chọn mức đường huyết</option>
+                <option value="0">Chưa xét nghiệm / Không rõ (Ước lượng mức nền)</option>
                 <option value="1">Mức 1: Bình thường (&lt; 5.6 mmol/L)</option>
                 <option value="2">Mức 2: Tiền đái tháo đường (5.6 - 6.9 mmol/L)</option>
                 <option value="3">Mức 3: Đái tháo đường (≥ 7.0 mmol/L)</option>
               </select>
             </div>
+          </div>
+
+          <div id="p-symptom-fields" class="hidden space-y-2.5">
+            <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-sky-50/50 cursor-pointer transition">
+              <input type="checkbox" id="sym-chest-pain" class="w-4 h-4 text-sky-600 rounded">
+              <span class="text-xs sm:text-sm font-medium text-slate-700">Đau thắt / tức nặng vùng ngực (đặc biệt khi gắng sức)</span>
+            </label>
+            <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-sky-50/50 cursor-pointer transition">
+              <input type="checkbox" id="sym-short-breath" class="w-4 h-4 text-sky-600 rounded">
+              <span class="text-xs sm:text-sm font-medium text-slate-700">Khó thở, hụt hơi khi đi lại nhanh hoặc khi nằm</span>
+            </label>
+            <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-sky-50/50 cursor-pointer transition">
+              <input type="checkbox" id="sym-dizziness" class="w-4 h-4 text-sky-600 rounded">
+              <span class="text-xs sm:text-sm font-medium text-slate-700">Hoa mắt, chóng mặt hoặc đau đầu vùng gáy thường xuyên</span>
+            </label>
+            <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-sky-50/50 cursor-pointer transition">
+              <input type="checkbox" id="sym-palpitation" class="w-4 h-4 text-sky-600 rounded">
+              <span class="text-xs sm:text-sm font-medium text-slate-700">Hồi hộp, tim đập nhanh hoặc bỏ nhịp bất thường</span>
+            </label>
+            <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-sky-50/50 cursor-pointer transition">
+              <input type="checkbox" id="sym-family" class="w-4 h-4 text-sky-600 rounded">
+              <span class="text-xs sm:text-sm font-medium text-slate-700">Tiền sử gia đình bệnh tim sớm hoặc từng được báo tăng huyết áp</span>
+            </label>
           </div>
         </div>
 
@@ -206,7 +238,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center sm:flex sm:justify-between sm:items-center text-sm text-slate-500">
       <div class="flex items-center justify-center sm:justify-start gap-2 mb-4 sm:mb-0">
         <i class="fa-solid fa-heart-circle-check text-rose-500 text-lg"></i>
-        <span><b>CardioCare AI</b> — Nền tảng chăm sóc & quản lý sức khỏe tim mạch</span>
+        <span><b>HealthCare AI</b> — Nền tảng chăm sóc & quản lý sức khỏe tim mạch</span>
       </div>
       <div class="flex items-center justify-center space-x-6">
         <span>Triển khai chính thức trên <b>GitHub Pages</b></span>

@@ -1,12 +1,12 @@
 # Cardiovascular Disease Prediction: Model Comparison
 
-*Evaluated on Holdout Test Set (N = 13,040)*
+*Evaluated on Holdout Test Set (N = 13,691)*
 
 | Model                        |   ROC-AUC |   Recall |   Precision |   F1-Score |   Accuracy |   Inference_Sec |
 |------------------------------|-----------|----------|-------------|------------|------------|-----------------|
-| XGBoost (Optuna Tuned)       |    0.8009 |   0.8099 |      0.7517 |     0.7797 |     0.7325 |          0.0150 |
-| XGBoost (Baseline)           |    0.7996 |   0.8052 |      0.7505 |     0.7769 |     0.7297 |          0.0150 |
-| Random Forest                |    0.7979 |   0.8129 |      0.7470 |     0.7785 |     0.7297 |          0.0869 |
-| Support Vector Machine (SVM) |    0.7856 |   0.8208 |      0.7444 |     0.7807 |     0.7305 |          4.4599 |
+| XGBoost (Optuna Tuned)       |    0.8016 |   0.6936 |      0.7498 |     0.7206 |     0.7337 |          0.0292 |
+| XGBoost (Baseline)           |    0.8003 |   0.6907 |      0.7520 |     0.7200 |     0.7341 |          0.0185 |
+| Random Forest                |    0.7998 |   0.6883 |      0.7539 |     0.7196 |     0.7344 |          0.0730 |
+| Support Vector Machine (SVM) |    0.7875 |   0.6731 |      0.7550 |     0.7117 |     0.7300 |          4.5373 |
 
 *Selected Champion Model for Phase 3 (XAI) and Phase 4 (Dashboard):* **XGBoost (Optuna Tuned)**

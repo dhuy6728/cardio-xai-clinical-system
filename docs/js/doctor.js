@@ -1,5 +1,5 @@
-/**
- * CardioCare AI - Doctor Clinical Decision Support & XAI Component Logic
+﻿/**
+ * HealthCare AI - Doctor Clinical Decision Support & XAI Component Logic
  * Manages clinical data entry, SHAP attribution, and Cloud Firestore sync.
  */
 

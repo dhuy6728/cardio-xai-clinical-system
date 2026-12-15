@@ -1,5 +1,5 @@
-/**
- * CardioCare AI - Firebase Configuration & Initialization
+﻿/**
+ * HealthCare AI - Firebase Configuration & Initialization
  * Project: healthcare-xai
  */
 

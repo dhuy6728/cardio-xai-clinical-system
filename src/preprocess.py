@@ -219,11 +219,71 @@ def clean_and_engineer_features(df: pd.DataFrame) -> Tuple[pd.DataFrame, dict]:
     return df_clean, stats
 
 
+def handle_class_imbalance(
+    X_train: pd.DataFrame,
+    y_train: pd.Series,
+    imbalance_threshold: float = 0.10,
+) -> Tuple[pd.DataFrame, pd.Series, Dict[str, Any]]:
+    """
+    Audits target class distribution on the training split and applies oversampling
+    (SMOTE when imbalanced-learn is installed, or stratified minor-class resampling)
+    if class imbalance exceeds `imbalance_threshold`.
+    """
+    counts = y_train.value_counts().to_dict()
+    total = len(y_train)
+    p0 = counts.get(0, 0) / total
+    p1 = counts.get(1, 0) / total
+    diff = abs(p1 - p0)
+
+    balance_info: Dict[str, Any] = {
+        "before": {str(k): int(v) for k, v in counts.items()},
+        "before_pct": {"0": round(p0 * 100, 2), "1": round(p1 * 100, 2)},
+        "imbalance_diff_pct": round(diff * 100, 2),
+        "method_applied": "none (naturally balanced)",
+    }
+
+    if diff <= imbalance_threshold:
+        logger.info(
+            f"Class distribution is naturally balanced (0: {p0:.2%}, 1: {p1:.2%}). "
+            "No synthetic oversampling needed."
+        )
+        balance_info["after"] = balance_info["before"]
+        return X_train, y_train, balance_info
+
+    try:
+        from imblearn.over_sampling import SMOTE  # type: ignore
+
+        smote = SMOTE(random_state=RANDOM_STATE)
+        X_res, y_res = smote.fit_resample(X_train, y_train)
+        balance_info["method_applied"] = "SMOTE"
+    except ImportError:
+        # Fallback: deterministic minority-class oversampling using numpy/pandas
+        minority_cls = 1 if counts.get(1, 0) < counts.get(0, 0) else 0
+        majority_count = max(counts.values())
+        df_tmp = X_train.copy()
+        df_tmp[TARGET_COLUMN] = y_train.values
+        df_min = df_tmp[df_tmp[TARGET_COLUMN] == minority_cls]
+        df_maj = df_tmp[df_tmp[TARGET_COLUMN] != minority_cls]
+        df_min_up = df_min.sample(n=majority_count, replace=True, random_state=RANDOM_STATE)
+        df_balanced = pd.concat([df_maj, df_min_up], axis=0).sample(frac=1.0, random_state=RANDOM_STATE)
+        X_res = df_balanced[X_train.columns]
+        y_res = df_balanced[TARGET_COLUMN]
+        balance_info["method_applied"] = "RandomOverSampler (fallback)"
+
+    after_counts = pd.Series(y_res).value_counts().to_dict()
+    balance_info["after"] = {str(k): int(v) for k, v in after_counts.items()}
+    logger.info(
+        f"Applied {balance_info['method_applied']} for class imbalance -> After: {balance_info['after']}"
+    )
+    return X_res, y_res, balance_info
+
+
 def split_and_scale(
     df: pd.DataFrame,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series, StandardScaler]:
     """
-    Splits data into stratified train/test sets and fits StandardScaler on train set.
+    Splits data into stratified train/test sets, audits/handles class imbalance strictly
+    on the training set, and fits StandardScaler on train set.
     Continuous features are standardized while categorical/binary are preserved for interpretability.
     """
     X = df[ALL_FEATURES].copy()
@@ -238,9 +298,9 @@ def split_and_scale(
         f"Train/Test split completed with test_size={TEST_SIZE:.0%}. "
         f"Train: {X_train.shape[0]:,} samples | Test: {X_test.shape[0]:,} samples."
     )
-    logger.info(
-        f"Class balance (Train): {y_train.value_counts(normalize=True).to_dict()}"
-    )
+
+    # Audit & handle class imbalance strictly on Train set (never touch Test set)
+    X_train, y_train, _ = handle_class_imbalance(X_train, y_train)
 
     # Fit StandardScaler strictly on Train continuous features
     scaler = StandardScaler()

@@ -5,14 +5,12 @@ class ProfileScreen extends StatefulWidget {
   final Map<String, dynamic> user;
   final String apiHost;
   final VoidCallback onLogout;
-  final ValueChanged<String>? onRoleChanged;
 
   const ProfileScreen({
     super.key,
     required this.user,
     required this.apiHost,
     required this.onLogout,
-    this.onRoleChanged,
   });
 
   @override
@@ -189,43 +187,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 24),
 
-            // Chuyển đổi vai trò linh hoạt
-            Card(
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: Color(0xFFE2E8F0)),
-              ),
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: Icon(Icons.swap_horiz, color: themeColor),
-                    title: const Text('Chuyển đổi giao diện vai trò', style: TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: Text(
-                      isDoctor ? 'Đang ở cổng bác sĩ (Lâm sàng & XAI)' : 'Đang ở cổng bệnh nhân (Sức khỏe & bài báo)',
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    trailing: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: themeColor,
-                        side: BorderSide(color: themeColor),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      ),
-                      onPressed: () {
-                        final nextRole = isDoctor ? 'patient' : 'doctor';
-                        widget.onRoleChanged?.call(nextRole);
-                      },
-                      child: Text(
-                        isDoctor ? 'Sang bệnh nhân' : 'Sang bác sĩ',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-
             // Settings & Security Section
             Card(
               elevation: 0,
@@ -252,7 +213,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ListTile(
                     leading: Icon(Icons.info_outline, color: themeColor),
                     title: const Text('Phiên bản ứng dụng', style: TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: const Text('CardioCare AI v1.2.0 (XGBoost + SHAP/LIME)', style: TextStyle(fontSize: 12)),
+                    subtitle: const Text('HealthCare v1.2.0 (XGBoost + SHAP/LIME)', style: TextStyle(fontSize: 12)),
                   ),
                 ],
               ),

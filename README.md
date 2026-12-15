@@ -1,4 +1,4 @@
-# 🩺 CardioCare AI: Hệ thống Dự đoán Nguy cơ Tim mạch & Giải thích Y tế (Explainable AI)
+# 🩺 HeathCare AI: Hệ thống Dự đoán Nguy cơ Tim mạch & Giải thích Y tế (Explainable AI)
 
 [![GitHub Pages](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0284C7.svg?logo=github)](https://dhuy6728.github.io/cardio-xai-clinical-system/)
 [![Firebase](https://img.shields.io/badge/Cloud%20Database-Firebase%20Firestore-FFCA28.svg?logo=firebase)](https://firebase.google.com/)

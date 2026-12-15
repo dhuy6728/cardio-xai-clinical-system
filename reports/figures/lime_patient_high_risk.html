@@ -37089,25 +37089,25 @@
 /***/ })
 /******/ ]);
 //# sourceMappingURL=bundle.js.map </script></head><body>
-        <div class="lime top_div" id="top_divTRQMSQQIMFREW4F"></div>
+        <div class="lime top_div" id="top_divB0064Z9F9FQ20JN"></div>
         
         <script>
-        var top_div = d3.select('#top_divTRQMSQQIMFREW4F').classed('lime top_div', true);
+        var top_div = d3.select('#top_divB0064Z9F9FQ20JN').classed('lime top_div', true);
         
             var pp_div = top_div.append('div')
                                 .classed('lime predict_proba', true);
             var pp_svg = pp_div.append('svg').style('width', '100%');
-            var pp = new lime.PredictProba(pp_svg, ["Healthy (Low Risk)", "Cardiovascular Risk"], [0.09271520376205444, 0.9072847962379456]);
+            var pp = new lime.PredictProba(pp_svg, ["Healthy (Low Risk)", "Cardiovascular Risk"], [0.13007187843322754, 0.8699281215667725]);
             
         
         var exp_div;
             var exp = new lime.Explanation(["Healthy (Low Risk)", "Cardiovascular Risk"]);
         
                 exp_div = top_div.append('div').classed('lime explanation', true);
-                exp.show([["cholesterol=3", 0.16181161816686285], ["ap_lo <= -0.69", -0.11709477205124824], ["0.00 < age <= 0.86", 0.07738426928698439], ["bmi > 0.63", 0.07733779894365957], ["-0.01 < ap_hi <= 0.68", 0.07730289777594374], ["smoke=0", -0.05215020976220039], ["active=0", 0.03222948217179302], ["alco=0", -0.018683770576611095]], 1, exp_div);
+                exp.show([["ap_hi > 0.80", 0.4133628371074977], ["cholesterol=3", 0.2789098322279402], ["-0.73 < age <= 0.09", -0.064585767085871], ["ap_lo > 0.92", 0.05999138985817092], ["alco=0", 0.04908529890029246], ["bmi > 0.50", 0.03892534885069946], ["smoke=0", 0.030454114436026764], ["active=1", -0.023764027060285846]], 1, exp_div);
                 
         var raw_div = top_div.append('div');
-            exp.show_raw_tabular([["cholesterol=3", "True", 0.16181161816686285], ["ap_lo", "-0.89", -0.11709477205124824], ["age", "0.41", 0.07738426928698439], ["bmi", "1.68", 0.07733779894365957], ["ap_hi", "0.40", 0.07730289777594374], ["smoke=0", "True", -0.05215020976220039], ["active=0", "True", 0.03222948217179302], ["alco=0", "True", -0.018683770576611095]], 1, raw_div);
+            exp.show_raw_tabular([["ap_hi", "3.20", 0.4133628371074977], ["cholesterol=3", "True", 0.2789098322279402], ["age", "-0.16", -0.064585767085871], ["ap_lo", "4.13", 0.05999138985817092], ["alco=0", "True", 0.04908529890029246], ["bmi", "1.64", 0.03892534885069946], ["smoke=0", "True", 0.030454114436026764], ["active=1", "True", -0.023764027060285846]], 1, raw_div);
         
         </script>
         </body></html>

@@ -1,5 +1,5 @@
-/**
- * CardioCare AI - Medical Articles Component Logic
+﻿/**
+ * HealthCare AI - Medical Articles Component Logic
  */
 
 function renderArticlesGrid(containerId = 'articles-grid') {

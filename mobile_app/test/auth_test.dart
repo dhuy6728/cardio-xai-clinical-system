@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cardio_xai_mobile/screens/auth_screen.dart';
+import 'package:cardio_xai_mobile/screens/profile_screen.dart';
 import 'package:cardio_xai_mobile/services/api_service.dart';
 
 void main() {
@@ -96,6 +97,34 @@ void main() {
         expect(e.toString(), contains('Email này đã được đăng ký trong hệ thống'));
       }
     });
+
+    test('8. Tài khoản Bệnh nhân KHÔNG thể đăng nhập bên cổng Bác sĩ', () async {
+      try {
+        await ApiService.login(
+          identifier: '0912345678',
+          password: 'securepassword123',
+          role: 'doctor',
+          customHost: 'http://127.0.0.1:59999',
+        );
+        fail('Lẽ ra phải ném Exception từ chối đăng nhập chéo vai trò');
+      } catch (e) {
+        expect(e.toString(), contains('Bệnh nhân, không thể đăng nhập bên cổng Bác sĩ'));
+      }
+    });
+
+    test('9. Tài khoản Bác sĩ KHÔNG thể đăng nhập bên cổng Bệnh nhân', () async {
+      try {
+        await ApiService.login(
+          identifier: 'dr.tran@hospital.vn',
+          password: 'doctorpassword123',
+          role: 'patient',
+          customHost: 'http://127.0.0.1:59999',
+        );
+        fail('Lẽ ra phải ném Exception từ chối đăng nhập chéo vai trò');
+      } catch (e) {
+        expect(e.toString(), contains('Bác sĩ, không thể đăng nhập bên cổng Bệnh nhân'));
+      }
+    });
   });
 
   group('AuthScreen Widget Tests', () {
@@ -113,30 +142,16 @@ void main() {
         expect(formField.controller?.text, isEmpty);
       }
 
-      // Kiểm tra có nút chọn phương thức xác thực
-      expect(find.text('Dùng email'), findsOneWidget);
-      expect(find.text('Dùng số điện thoại'), findsOneWidget);
+      // Kiểm tra banner thương hiệu chỉ hiển thị HealthCare
+      expect(find.text('HealthCare'), findsOneWidget);
+
+      // Không còn nút chọn Số điện thoại, chỉ dùng Email
+      expect(find.text('Dùng số điện thoại'), findsNothing);
+      expect(find.text('Địa chỉ email'), findsOneWidget);
 
       // Kiểm tra có nút chọn vai trò
       expect(find.text('Bệnh nhân'), findsOneWidget);
       expect(find.text('Bác sĩ'), findsOneWidget);
-    });
-
-    testWidgets('Chuyển đổi linh hoạt giữa Email và Số điện thoại', (WidgetTester tester) async {
-      await tester.pumpWidget(MaterialApp(
-        home: AuthScreen(apiHost: 'http://127.0.0.1:8000', onAuthSuccess: (_) {}),
-      ));
-
-      // Mặc định là Email
-      expect(find.text('Địa chỉ email'), findsOneWidget);
-
-      // Bấm chuyển sang Dùng số điện thoại
-      await tester.tap(find.text('Dùng số điện thoại'));
-      await tester.pumpAndSettle();
-
-      // Trường đã đổi sang Số điện thoại
-      expect(find.text('Số điện thoại'), findsOneWidget);
-      expect(find.text('Địa chỉ email'), findsNothing);
     });
 
     testWidgets('Kiểm tra từ chối bỏ trống trường khi submit', (WidgetTester tester) async {
@@ -151,6 +166,25 @@ void main() {
       // Phải báo lỗi validation
       expect(find.text('Vui lòng nhập địa chỉ email'), findsOneWidget);
       expect(find.text('Vui lòng nhập mật khẩu'), findsOneWidget);
+    });
+
+    testWidgets('ProfileScreen không cho phép chuyển đổi vai trò ngang giữa Bệnh nhân và Bác sĩ', (WidgetTester tester) async {
+      await tester.pumpWidget(MaterialApp(
+        home: ProfileScreen(
+          user: const {
+            'full_name': 'Nguyễn Văn A',
+            'email': 'a@gmail.com',
+            'role': 'patient',
+          },
+          apiHost: 'http://127.0.0.1:8000',
+          onLogout: () {},
+        ),
+      ));
+
+      expect(find.text('Chuyển đổi giao diện vai trò'), findsNothing);
+      expect(find.text('Sang bác sĩ'), findsNothing);
+      expect(find.text('Sang bệnh nhân'), findsNothing);
+      expect(find.text('Đăng xuất khỏi thiết bị'), findsOneWidget);
     });
   });
 }

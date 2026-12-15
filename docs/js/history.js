@@ -1,5 +1,5 @@
-/**
- * CardioCare AI - History & Records Component Logic
+﻿/**
+ * HealthCare AI - History & Records Component Logic
  */
 
 function renderPatientHistory(containerId = 'patient-records-container') {

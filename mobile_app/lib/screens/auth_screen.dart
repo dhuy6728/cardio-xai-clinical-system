@@ -24,9 +24,6 @@ class _AuthScreenState extends State<AuthScreen> {
   // Vai trò được chọn: 'patient' (Bệnh nhân) hoặc 'doctor' (Bác sĩ)
   String _selectedRole = 'patient';
 
-  // Phương thức đăng nhập / đăng ký: 'email' hoặc 'phone'
-  String _authMethod = 'email';
-
   final _formKey = GlobalKey<FormState>();
   final _identifierController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -47,16 +44,6 @@ class _AuthScreenState extends State<AuthScreen> {
     });
   }
 
-  void _onAuthMethodChanged(String method) {
-    if (_authMethod == method) return;
-    setState(() {
-      _authMethod = method;
-      _errorMessage = null;
-      _identifierController.clear();
-      _formKey.currentState?.reset();
-    });
-  }
-
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -73,11 +60,19 @@ class _AuthScreenState extends State<AuthScreen> {
         final res = await ApiService.login(
           identifier: idText,
           password: pwdText,
+          role: _selectedRole,
           customHost: widget.apiHost,
         );
 
         final user = Map<String, dynamic>.from(res['user']);
-        user['role'] = _selectedRole;
+        final actualRole = (user['role'] as String?) ?? 'patient';
+        if (actualRole != _selectedRole) {
+          throw Exception(
+            actualRole == 'patient'
+                ? 'Tài khoản này đã được đăng ký với vai trò Bệnh nhân, không thể đăng nhập bên cổng Bác sĩ!'
+                : 'Tài khoản này đã được đăng ký với vai trò Bác sĩ, không thể đăng nhập bên cổng Bệnh nhân!',
+          );
+        }
 
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -98,8 +93,7 @@ class _AuthScreenState extends State<AuthScreen> {
       } else {
         final fullName = _fullNameController.text.trim();
         final res = await ApiService.register(
-          email: _authMethod == 'email' ? idText : null,
-          phone: _authMethod == 'phone' ? idText : null,
+          email: idText,
           password: pwdText,
           fullName: fullName,
           role: _selectedRole,
@@ -155,7 +149,6 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final isPatient = _selectedRole == 'patient';
-    final isEmail = _authMethod == 'email';
     final primaryColor = isPatient ? const Color(0xFF0284C7) : const Color(0xFF0F4C81);
 
     return GestureDetector(
@@ -202,10 +195,10 @@ class _AuthScreenState extends State<AuthScreen> {
                   const SizedBox(height: 14),
 
                   // Brand Title
-                  Center(
+                  const Center(
                     child: Text(
-                      isPatient ? 'CardioCare Sức khỏe' : 'CardioCare Bác sĩ',
-                      style: const TextStyle(
+                      'HealthCare',
+                      style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
                         color: Color(0xFF0F172A),
@@ -312,87 +305,6 @@ class _AuthScreenState extends State<AuthScreen> {
 
                   const SizedBox(height: 16),
 
-                  // 2. CHỌN ĐĂNG NHẬP / ĐĂNG KÝ BẰNG EMAIL HOẶC SỐ ĐIỆN THOẠI
-                  Row(
-                    children: [
-                      Expanded(
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(10),
-                          onTap: () => _onAuthMethodChanged('email'),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            decoration: BoxDecoration(
-                              color: isEmail ? primaryColor.withOpacity(0.08) : Colors.white,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: isEmail ? primaryColor : const Color(0xFFCBD5E1),
-                                width: isEmail ? 1.5 : 1,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.email_outlined,
-                                  size: 16,
-                                  color: isEmail ? primaryColor : const Color(0xFF64748B),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Dùng email',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: isEmail ? FontWeight.bold : FontWeight.w500,
-                                    color: isEmail ? primaryColor : const Color(0xFF64748B),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(10),
-                          onTap: () => _onAuthMethodChanged('phone'),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            decoration: BoxDecoration(
-                              color: !isEmail ? primaryColor.withOpacity(0.08) : Colors.white,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: !isEmail ? primaryColor : const Color(0xFFCBD5E1),
-                                width: !isEmail ? 1.5 : 1,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.phone_android_outlined,
-                                  size: 16,
-                                  color: !isEmail ? primaryColor : const Color(0xFF64748B),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Dùng số điện thoại',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: !isEmail ? FontWeight.bold : FontWeight.w500,
-                                    color: !isEmail ? primaryColor : const Color(0xFF64748B),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 16),
-
                   // Bảo mật kho lưu trữ badge
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -468,19 +380,17 @@ class _AuthScreenState extends State<AuthScreen> {
                     const SizedBox(height: 14),
                   ],
 
-                  // Email hoặc Số điện thoại (Chỉ yêu cầu 1 trong 2)
+                  // Địa chỉ email
                   TextFormField(
                     controller: _identifierController,
-                    keyboardType: isEmail ? TextInputType.emailAddress : TextInputType.phone,
+                    keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
                     autocorrect: false,
                     decoration: InputDecoration(
-                      labelText: isEmail ? 'Địa chỉ email' : 'Số điện thoại',
-                      hintText: isEmail
-                          ? 'Nhập địa chỉ email'
-                          : 'Nhập số điện thoại',
+                      labelText: 'Địa chỉ email',
+                      hintText: 'Nhập địa chỉ email',
                       hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
-                      prefixIcon: Icon(isEmail ? Icons.email_outlined : Icons.phone_android_outlined),
+                      prefixIcon: const Icon(Icons.email_outlined),
                       filled: true,
                       fillColor: Colors.white,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -488,18 +398,11 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                     validator: (v) {
                       if (v == null || v.trim().isEmpty) {
-                        return isEmail ? 'Vui lòng nhập địa chỉ email' : 'Vui lòng nhập số điện thoại';
+                        return 'Vui lòng nhập địa chỉ email';
                       }
                       final clean = v.trim();
-                      if (isEmail) {
-                        if (!clean.contains('@') || !clean.contains('.')) {
-                          return 'Địa chỉ email không hợp lệ';
-                        }
-                      } else {
-                        final phoneClean = clean.replaceAll(' ', '');
-                        if (phoneClean.length < 10 || !phoneClean.startsWith('0')) {
-                          return 'Số điện thoại không hợp lệ (10 chữ số)';
-                        }
+                      if (!clean.contains('@') || !clean.contains('.')) {
+                        return 'Địa chỉ email không hợp lệ';
                       }
                       return null;
                     },

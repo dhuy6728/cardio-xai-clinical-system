@@ -1,5 +1,5 @@
-/**
- * CardioCare AI - Medical Articles & Standard Reference Data
+﻿/**
+ * HealthCare AI - Medical Articles & Standard Reference Data
  * Curated from European Society of Cardiology (ESC), American Heart Association (AHA),
  * and Vietnam National Heart Association (VNHA).
  */

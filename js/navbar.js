@@ -1,5 +1,5 @@
-/**
- * CardioCare AI - Header, Session & Navigation Manager
+﻿/**
+ * HealthCare AI - Header, Session & Navigation Manager
  * Sets active state on navigation tabs and renders authentication controls on every page.
  */
 
@@ -20,8 +20,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // 3. Highlight vai trò Bệnh nhân / Bác sĩ
+  // 3. Highlight vai trò Bệnh nhân / Bác sĩ & chặn chuyển đổi vai trò khi đã đăng nhập
   const isDoctorPage = currentPath.includes('doctor');
+  const patientOnlyPages = ['assessment.html', 'history.html', 'metrics.html', 'emergency.html'];
+  const currentUser = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+
+  if (currentUser) {
+    if (currentUser.role === 'patient' && isDoctorPage) {
+      window.location.replace('index.html');
+      return;
+    }
+    if (currentUser.role === 'doctor' && patientOnlyPages.includes(currentPath)) {
+      window.location.replace('doctor.html');
+      return;
+    }
+  }
+
   const patientRoleBtn = document.getElementById('role-patient-btn');
   const doctorRoleBtn = document.getElementById('role-doctor-btn');
 
@@ -32,6 +46,24 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       patientRoleBtn.className = "flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all shadow-sm bg-white text-sky-700";
       doctorRoleBtn.className = "flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900";
+    }
+
+    if (currentUser) {
+      if (currentUser.role === 'patient') {
+        doctorRoleBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          const msg = "Bạn đang đăng nhập với tài khoản Bệnh nhân. Vui lòng đăng xuất trước khi đăng nhập tài khoản Bác sĩ!";
+          if (typeof showToast === 'function') showToast(msg, 'error');
+          else alert(msg);
+        });
+      } else if (currentUser.role === 'doctor') {
+        patientRoleBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          const msg = "Bạn đang đăng nhập với tài khoản Bác sĩ. Vui lòng đăng xuất trước khi đăng nhập tài khoản Bệnh nhân!";
+          if (typeof showToast === 'function') showToast(msg, 'error');
+          else alert(msg);
+        });
+      }
     }
   }
 

@@ -9,6 +9,7 @@ class FirebaseService {
   static bool get isInitialized => _initialized;
 
   static const String collectionName = 'assessment_records';
+  static const String usersCollection = 'users';
 
   /// Khởi tạo Firebase SDK (Hỗ trợ Android, Web và graceful fallback)
   static Future<void> initialize() async {
@@ -32,7 +33,7 @@ class FirebaseService {
         await Firebase.initializeApp();
       }
       _initialized = true;
-      debugPrint("Firebase initialized successfully for CardioCare AI!");
+      debugPrint("Firebase initialized successfully for HealthCare!");
     } catch (e) {
       debugPrint("Firebase initialize notice: $e (Falling back gracefully to local storage)");
     }
@@ -50,7 +51,8 @@ class FirebaseService {
       await FirebaseFirestore.instance
           .collection(collectionName)
           .doc(docId)
-          .set(record, SetOptions(merge: true));
+          .set(record, SetOptions(merge: true))
+          .timeout(const Duration(seconds: 4));
       debugPrint("Firebase: Đã đồng bộ hồ sơ [$docId] lên Firestore thành công!");
       return true;
     } catch (e) {
@@ -69,11 +71,15 @@ class FirebaseService {
     try {
       final querySnapshot = await FirebaseFirestore.instance
           .collection(collectionName)
-          .get();
+          .get()
+          .timeout(const Duration(seconds: 5));
 
       final List<Map<String, dynamic>> records = [];
       for (final doc in querySnapshot.docs) {
-        records.add(normalizeRecord(doc.data(), doc.id));
+        final raw = doc.data();
+        if (_isValidAssessmentDoc(raw)) {
+          records.add(normalizeRecord(raw, doc.id));
+        }
       }
 
       // Sắp xếp hồ sơ mới nhất lên đầu
@@ -95,7 +101,10 @@ class FirebaseService {
         .collection(collectionName)
         .snapshots()
         .map((snapshot) {
-          final list = snapshot.docs.map((doc) => normalizeRecord(doc.data(), doc.id)).toList();
+          final list = snapshot.docs
+              .where((doc) => _isValidAssessmentDoc(doc.data()))
+              .map((doc) => normalizeRecord(doc.data(), doc.id))
+              .toList();
           list.sort((a, b) => _extractTime(b).compareTo(_extractTime(a)));
           return list;
         });
@@ -112,6 +121,14 @@ class FirebaseService {
       debugPrint("Firebase: Xóa hồ sơ thất bại: $e");
       return false;
     }
+  }
+
+  static bool _isValidAssessmentDoc(Map<String, dynamic> raw) {
+    final pName = (raw['patient_name'] ?? raw['patientName'] ?? '').toString().trim().toLowerCase();
+    if (pName == 'init') return false;
+    final hasRisk = raw['risk_probability'] != null || raw['riskProb'] != null;
+    final hasBp = raw['ap_hi'] != null || raw['bp'] != null;
+    return hasRisk && hasBp;
   }
 
   /// Chuẩn hóa record để tương thích 100% giữa Web (camelCase) và Mobile/FastAPI (snake_case)
@@ -167,5 +184,77 @@ class FirebaseService {
       if (parsed != null) return parsed;
     }
     return 0;
+  }
+
+  // ==========================================
+  // ĐỒNG BỘ TÀI KHOẢN NGƯỜI DÙNG (COLLECTION: "users")
+  // ==========================================
+
+  /// Lưu hoặc cập nhật tài khoản người dùng lên Cloud Firestore
+  static Future<bool> saveUser(Map<String, dynamic> user) async {
+    if (!_initialized) {
+      await initialize();
+    }
+    if (!_initialized) return false;
+
+    try {
+      final docId = user['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString();
+      await FirebaseFirestore.instance.collection(usersCollection).doc(docId).set({
+        'id': user['id'] ?? docId,
+        'full_name': user['full_name'] ?? user['fullName'] ?? 'Người dùng',
+        'email': (user['email'] as String? ?? '').trim().toLowerCase(),
+        'phone': (user['phone'] as String? ?? '').trim(),
+        'role': user['role'] ?? 'patient',
+        if (user['password'] != null && (user['password'] as String).isNotEmpty)
+          'password': user['password'],
+        'created_at': user['created_at'] ?? DateTime.now().toIso8601String(),
+      }, SetOptions(merge: true)).timeout(const Duration(seconds: 4));
+      debugPrint("Firebase: Đã đồng bộ tài khoản [$docId] lên Firestore thành công!");
+      return true;
+    } catch (e) {
+      debugPrint("Firebase: Lưu tài khoản lên Firestore lưu ý ($e)");
+      return false;
+    }
+  }
+
+  /// Tìm tài khoản trên Cloud Firestore theo email hoặc số điện thoại
+  static Future<Map<String, dynamic>?> findUser(String identifier) async {
+    if (!_initialized) {
+      await initialize();
+    }
+    if (!_initialized) return null;
+
+    final cleanId = identifier.trim().toLowerCase();
+    final rawPhone = identifier.trim();
+    if (cleanId.isEmpty) return null;
+
+    try {
+      final snapshot = await FirebaseFirestore.instance
+          .collection(usersCollection)
+          .get()
+          .timeout(const Duration(seconds: 4));
+      for (final doc in snapshot.docs) {
+        final d = doc.data();
+        final dEmail = (d['email'] as String? ?? '').trim().toLowerCase();
+        final dPhone = (d['phone'] as String? ?? '').trim();
+
+        if (dEmail == cleanId ||
+            (dPhone.isNotEmpty && dPhone == rawPhone) ||
+            (dEmail.isNotEmpty && dEmail.startsWith('$cleanId@'))) {
+          return {
+            'id': d['id'] ?? doc.id,
+            'full_name': d['full_name'] ?? d['fullName'] ?? 'Người dùng',
+            'email': dEmail,
+            'phone': dPhone,
+            'role': d['role'] ?? 'patient',
+            'password': d['password'],
+            'created_at': d['created_at'],
+          };
+        }
+      }
+    } catch (e) {
+      debugPrint("Firebase: Tìm tài khoản trên Firestore thất bại ($e)");
+    }
+    return null;
   }
 }

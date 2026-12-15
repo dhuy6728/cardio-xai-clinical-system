@@ -1,10 +1,10 @@
 {
     "initial_total": 70000,
-    "dropped_ap_hi_outlier": 2268,
-    "dropped_ap_lo_outlier": 2500,
-    "dropped_inverted_bp": 1795,
-    "dropped_body_bmi_outlier": 436,
-    "total_dropped": 4802,
-    "retained_total": 65198,
-    "retention_rate_pct": 93.14
+    "dropped_ap_hi_outlier": 361,
+    "dropped_ap_lo_outlier": 1150,
+    "dropped_inverted_bp": 1236,
+    "dropped_body_bmi_outlier": 44,
+    "total_dropped": 1548,
+    "retained_total": 68452,
+    "retention_rate_pct": 97.79
 }

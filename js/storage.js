@@ -1,10 +1,10 @@
-/**
- * CardioCare AI - Repository Manager with Firebase Cloud Sync
+﻿/**
+ * HealthCare AI - Repository Manager with Firebase Cloud Sync
  * Manages genuinely submitted patient and doctor cases.
  * Supports dual-sync: Cloud Firestore (realtime) with LocalStorage fallback.
  */
 
-const REPO_KEY = 'cardiocare_submitted_records';
+const REPO_KEY = 'healthcare_submitted_records';
 
 function getSubmittedRecords() {
   try {
@@ -79,16 +79,20 @@ function initRealtimeFirestoreSync(onUpdateCallback) {
     db.collection('assessment_records').onSnapshot((snapshot) => {
       const firestoreRecords = [];
       snapshot.forEach((doc) => {
-        firestoreRecords.push(doc.data());
+        const d = doc.data();
+        const pName = String(d.patientName || d.patient_name || '').trim().toLowerCase();
+        const hasRisk = d.riskProb !== undefined || d.risk_probability !== undefined;
+        const hasBp = d.bp !== undefined || d.ap_hi !== undefined;
+        if (pName !== 'init' && hasRisk && hasBp) {
+          firestoreRecords.push(d);
+        }
       });
       // Sắp xếp mới nhất lên đầu
       firestoreRecords.sort((a, b) => (b.id || 0) - (a.id || 0));
 
-      if (firestoreRecords.length > 0) {
-        saveLocalRecords(firestoreRecords);
-        if (typeof onUpdateCallback === 'function') {
-          onUpdateCallback();
-        }
+      saveLocalRecords(firestoreRecords);
+      if (typeof onUpdateCallback === 'function') {
+        onUpdateCallback();
       }
     }, (error) => {
       console.warn("Lỗi theo dõi realtime Firestore:", error);

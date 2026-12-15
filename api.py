@@ -139,7 +139,7 @@ def auth_register(req: UserRegisterRequest):
 def auth_login(req: UserLoginRequest):
     """Authenticates user credentials."""
     try:
-        user = authenticate_user(identifier=req.email, password=req.password)
+        user = authenticate_user(identifier=req.email, password=req.password, expected_role=req.role)
         return AuthResponse(
             status="success",
             message="Đăng nhập thành công!",

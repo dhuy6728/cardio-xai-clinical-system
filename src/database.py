@@ -112,9 +112,9 @@ def register_user(
 
     # If no email provided, create a placeholder from phone
     if not email_clean and phone_clean:
-        email_clean = f"{phone_clean}@cardiocare.vn"
+        email_clean = f"{phone_clean}@heathcare.vn"
 
-    if email_clean and not email_clean.endswith('@cardiocare.vn'):
+    if email_clean and not email_clean.endswith('@heathcare.vn'):
         cursor.execute("SELECT id FROM users WHERE email = ?", (email_clean,))
         if cursor.fetchone():
             conn.close()
@@ -148,8 +148,8 @@ def register_user(
     }
 
 
-def authenticate_user(identifier: str, password: str) -> Dict[str, Any]:
-    """Authenticates email or phone against local SQL database with precise feedback."""
+def authenticate_user(identifier: str, password: str, expected_role: Optional[str] = None) -> Dict[str, Any]:
+    """Authenticates email or phone against local SQL database with precise feedback and strict role check."""
     conn = get_connection()
     cursor = conn.cursor()
 
@@ -171,6 +171,14 @@ def authenticate_user(identifier: str, password: str) -> Dict[str, Any]:
 
     if user_dict["password_hash"] != pwd_hash:
         raise ValueError("Mật khẩu không chính xác! Vui lòng kiểm tra lại.")
+
+    actual_role = user_dict.get("role") or "patient"
+    if expected_role and actual_role != expected_role:
+        if actual_role == "patient" and expected_role == "doctor":
+            raise ValueError("Tài khoản này đã được đăng ký với vai trò Bệnh nhân, không thể đăng nhập bên cổng Bác sĩ!")
+        if actual_role == "doctor" and expected_role == "patient":
+            raise ValueError("Tài khoản này đã được đăng ký với vai trò Bác sĩ, không thể đăng nhập bên cổng Bệnh nhân!")
+        raise ValueError("Vai trò tài khoản không khớp với cổng đăng nhập!")
 
     # Remove password_hash before returning
     user_dict.pop("password_hash", None)

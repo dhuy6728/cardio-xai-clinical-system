@@ -32,7 +32,7 @@ class ApiService {
     final cleanEmail = (email ?? '').trim().toLowerCase();
     final cleanPhone = (phone ?? '').trim();
 
-    // 1. Kiểm tra tài khoản đã tồn tại chưa
+    // 1. Kiểm tra tài khoản đã tồn tại trong bộ nhớ đệm chưa
     for (final user in _localRegisteredUsers) {
       if (cleanEmail.isNotEmpty && (user['email'] as String? ?? '').toLowerCase() == cleanEmail) {
         throw Exception('Email này đã được đăng ký trong hệ thống! Vui lòng đăng nhập hoặc chọn email khác.');
@@ -42,12 +42,26 @@ class ApiService {
       }
     }
 
+    // 2. Kiểm tra trùng lặp trên Firebase Cloud Firestore (nếu có mạng)
+    if (cleanEmail.isNotEmpty) {
+      final existingEmail = await FirebaseService.findUser(cleanEmail);
+      if (existingEmail != null) {
+        throw Exception('Email này đã được đăng ký trong hệ thống! Vui lòng đăng nhập hoặc chọn email khác.');
+      }
+    }
+    if (cleanPhone.isNotEmpty) {
+      final existingPhone = await FirebaseService.findUser(cleanPhone);
+      if (existingPhone != null) {
+        throw Exception('Số điện thoại này đã được đăng ký trong hệ thống! Vui lòng đăng nhập hoặc chọn số khác.');
+      }
+    }
+
     try {
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
-          'email': cleanEmail.isNotEmpty ? cleanEmail : '$cleanPhone@cardiocare.vn',
+          'email': cleanEmail.isNotEmpty ? cleanEmail : '$cleanPhone@heathcare.vn',
           'password': password,
           'full_name': fullName.trim(),
           'phone': cleanPhone.isNotEmpty ? cleanPhone : null,
@@ -58,13 +72,18 @@ class ApiService {
 
       if (response.statusCode == 200) {
         final data = jsonDecode(utf8.decode(response.bodyBytes));
-        _localRegisteredUsers.add({
-          'email': cleanEmail,
+        final account = {
+          'id': (data['user'] is Map && data['user']['id'] != null)
+              ? data['user']['id']
+              : DateTime.now().millisecondsSinceEpoch,
+          'email': cleanEmail.isNotEmpty ? cleanEmail : '$cleanPhone@heathcare.vn',
           'phone': cleanPhone,
           'password': password,
           'full_name': fullName.trim(),
           'role': role,
-        });
+        };
+        _localRegisteredUsers.add(account);
+        await FirebaseService.saveUser(account);
         return data;
       } else {
         Map<String, dynamic> data = {};
@@ -78,16 +97,18 @@ class ApiService {
       if (errStr.contains('đã tồn tại') || errStr.contains('đã được đăng ký')) {
         rethrow;
       }
-      // Khi không có kết nối backend, hoàn tất đăng ký vào kho tài khoản thiết bị
+      // Khi không có kết nối backend, lưu tài khoản vào bộ nhớ đệm và đồng bộ lên Firebase Firestore
       final newAccount = {
         'id': DateTime.now().millisecondsSinceEpoch,
-        'email': cleanEmail.isNotEmpty ? cleanEmail : '$cleanPhone@cardiocare.vn',
+        'email': cleanEmail.isNotEmpty ? cleanEmail : '$cleanPhone@heathcare.vn',
         'phone': cleanPhone,
         'password': password,
         'full_name': fullName.trim(),
         'role': role,
+        'created_at': DateTime.now().toIso8601String(),
       };
       _localRegisteredUsers.add(newAccount);
+      await FirebaseService.saveUser(newAccount);
       return {
         'status': 'success',
         'message': 'Đăng ký tài khoản thành công!',
@@ -96,9 +117,24 @@ class ApiService {
     }
   }
 
+  static void _validateUserRole(Map<String, dynamic> user, String? expectedRole) {
+    if (expectedRole == null || expectedRole.isEmpty) return;
+    final actualRole = (user['role'] as String?) ?? 'patient';
+    if (actualRole != expectedRole) {
+      if (actualRole == 'patient' && expectedRole == 'doctor') {
+        throw Exception('Tài khoản này đã được đăng ký với vai trò Bệnh nhân, không thể đăng nhập bên cổng Bác sĩ!');
+      }
+      if (actualRole == 'doctor' && expectedRole == 'patient') {
+        throw Exception('Tài khoản này đã được đăng ký với vai trò Bác sĩ, không thể đăng nhập bên cổng Bệnh nhân!');
+      }
+      throw Exception('Vai trò tài khoản không khớp với cổng đăng nhập!');
+    }
+  }
+
   static Future<Map<String, dynamic>> login({
     required String identifier,
     required String password,
+    String? role,
     String? customHost,
   }) async {
     final host = customHost ?? baseUrl;
@@ -112,11 +148,16 @@ class ApiService {
         body: jsonEncode({
           'email': cleanId,
           'password': password,
+          if (role != null) 'role': role,
         }),
       ).timeout(const Duration(seconds: 3));
 
       if (response.statusCode == 200) {
-        return jsonDecode(utf8.decode(response.bodyBytes));
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
+        if (data['user'] is Map<String, dynamic>) {
+          _validateUserRole(data['user'] as Map<String, dynamic>, role);
+        }
+        return data;
       } else {
         Map<String, dynamic> data = {};
         try {
@@ -128,7 +169,9 @@ class ApiService {
       final errStr = e.toString();
       if (errStr.contains('Tài khoản chưa được đăng ký') ||
           errStr.contains('Mật khẩu không chính xác') ||
-          errStr.contains('không đúng')) {
+          errStr.contains('không đúng') ||
+          errStr.contains('không thể đăng nhập') ||
+          errStr.contains('Vai trò tài khoản không khớp')) {
         rethrow;
       }
 
@@ -143,13 +186,34 @@ class ApiService {
         }
       }
 
+      // Nếu chưa có trong bộ nhớ đệm, tìm trực tiếp trên Firebase Cloud Firestore
+      if (matchedUser == null) {
+        final cloudUser = await FirebaseService.findUser(identifier);
+        if (cloudUser != null) {
+          matchedUser = cloudUser;
+        }
+      }
+
       if (matchedUser == null) {
         throw Exception('Tài khoản chưa được đăng ký trong hệ thống! Vui lòng kiểm tra lại hoặc đăng ký tài khoản mới.');
       }
 
-      if (matchedUser['password'] != password) {
-        throw Exception('Mật khẩu không chính xác! Vui lòng kiểm tra lại.');
+      final storedPassword = matchedUser['password'] as String?;
+      if (storedPassword != null && storedPassword.isNotEmpty) {
+        if (storedPassword != password) {
+          throw Exception('Mật khẩu không chính xác! Vui lòng kiểm tra lại.');
+        }
+      } else {
+        // Tài khoản cũ từ Web chưa lưu password lên Firestore: cập nhật lại mật khẩu cho đồng bộ
+        matchedUser['password'] = password;
+        await FirebaseService.saveUser(matchedUser);
       }
+
+      _validateUserRole(matchedUser, role);
+
+      // Lưu cache trong phiên hiện tại
+      _localRegisteredUsers.removeWhere((u) => u['id'].toString() == matchedUser!['id'].toString());
+      _localRegisteredUsers.add(matchedUser);
 
       return {
         'status': 'success',
