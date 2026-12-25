@@ -72,7 +72,7 @@ function renderPatientHistory(containerId = 'patient-records-container') {
           </div>`;
 
     return `
-      <div class="bg-white rounded-2xl border ${borderColor} p-5 sm:p-6 shadow-sm hover:shadow-md transition">
+      <div onclick="openRecordDetailModal('${rec.id}')" class="cursor-pointer bg-white rounded-2xl border ${borderColor} p-5 sm:p-6 shadow-sm hover:shadow-md transition">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3 mb-3">
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center font-bold text-lg">
@@ -87,7 +87,7 @@ function renderPatientHistory(containerId = 'patient-records-container') {
             <span class="px-3 py-1 rounded-full text-xs font-bold ${badge}">
               ${badgeText}
             </span>
-            <button onclick="deleteSubmittedRecord(${rec.id}, () => renderPatientHistory('${containerId}'))" title="Xóa bản ghi này" class="text-slate-300 hover:text-red-500 transition p-1">
+            <button onclick="event.stopPropagation(); deleteSubmittedRecord(${rec.id}, () => renderPatientHistory('${containerId}'))" title="Xóa bản ghi này" class="text-slate-300 hover:text-red-500 transition p-1">
               <i class="fa-solid fa-trash-can"></i>
             </button>
           </div>
@@ -98,6 +98,9 @@ function renderPatientHistory(containerId = 'patient-records-container') {
         <p class="text-xs text-slate-600 bg-sky-50/50 p-3 rounded-lg border border-sky-100/50">
           <b>Lời khuyên chuyên môn:</b> ${rec.recommendation}
         </p>
+        <div class="mt-2.5 text-right text-xs font-bold text-sky-600">
+          Xem chi tiết <i class="fa-solid fa-chevron-right ml-0.5 text-[10px]"></i>
+        </div>
       </div>
     `;
   }).join('');
@@ -152,7 +155,7 @@ function renderDoctorHistory(containerId = 'doctor-records-container') {
             const badge = isHigh ? 'badge-high' : isMod ? 'badge-mod' : 'badge-low';
             const badgeText = isSymptom ? lvl : `${lvl} (${((prob || 0) * 100).toFixed(1)}%)`;
             return `
-              <tr class="hover:bg-slate-50/80 transition">
+              <tr onclick="openRecordDetailModal('${r.id}')" class="cursor-pointer hover:bg-sky-50/60 transition">
                 <td class="py-3 px-4 font-bold text-slate-900">
                   <i class="fa-solid fa-user-circle text-slate-400 mr-1.5"></i> ${r.patientName || r.patient_name || 'Bệnh nhân'}
                 </td>
@@ -168,7 +171,7 @@ function renderDoctorHistory(containerId = 'doctor-records-container') {
                   ${r.recommendation}
                 </td>
                 <td class="py-3 px-4 text-center">
-                  <button onclick="deleteSubmittedRecord(${r.id}, () => renderDoctorHistory('${containerId}'))" class="text-slate-300 hover:text-red-500 transition p-1" title="Xóa bệnh án này">
+                  <button onclick="event.stopPropagation(); deleteSubmittedRecord(${r.id}, () => renderDoctorHistory('${containerId}'))" class="text-slate-300 hover:text-red-500 transition p-1" title="Xóa bệnh án này">
                     <i class="fa-solid fa-trash-can"></i>
                   </button>
                 </td>
@@ -179,4 +182,67 @@ function renderDoctorHistory(containerId = 'doctor-records-container') {
       </table>
     </div>
   `;
+}
+
+function openRecordDetailModal(id) {
+  if (typeof getSubmittedRecords !== 'function') return;
+  const rec = getSubmittedRecords().find(x => String(x.id) === String(id));
+  if (!rec) return;
+
+  const isSymptom = (rec.assessmentType || rec.assessment_type) === 'symptom_screening';
+  const sev = rec.symptomSeverity ?? rec.symptom_severity ?? 0;
+  const prob = rec.riskProb ?? rec.risk_probability;
+  const lvl = rec.riskLevel || rec.risk_level || '';
+  const isHigh = isSymptom ? sev === 2 : (prob >= 0.65 || lvl.includes('cao'));
+  const isMod = isSymptom ? sev === 1 : (!isHigh && (prob >= 0.35 || lvl.includes('trung')));
+  const boxTone = isHigh ? 'bg-red-50 border-red-200 text-red-900' : isMod ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900';
+  const factors = rec.symptomFactors || rec.symptom_factors || [];
+  const yesNo = v => (v == 1 || v === true) ? 'Có' : 'Không';
+
+  const existing = document.getElementById('record-detail-modal');
+  if (existing) existing.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'record-detail-modal';
+  modal.className = 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4';
+  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+  modal.innerHTML = `
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
+      <div class="flex items-start justify-between p-5 border-b border-slate-100">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">${isSymptom ? 'Chi tiết sàng lọc triệu chứng' : 'Chi tiết lần đánh giá'}</h3>
+          <p class="text-xs text-slate-500 mt-0.5">${rec.patientName || rec.patient_name || 'Bệnh nhân'} • Ngày khám: ${rec.date || rec.created_at}</p>
+        </div>
+        <button onclick="document.getElementById('record-detail-modal')?.remove()" class="text-slate-400 hover:text-slate-700 text-lg px-1">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="p-4 rounded-xl border text-center ${boxTone}">
+          <div class="text-3xl font-black">${isSymptom ? `${rec.symptomScore ?? rec.symptom_score ?? 0} điểm` : `${((prob || 0) * 100).toFixed(1)}%`}</div>
+          <div class="text-sm font-bold mt-1">${lvl}</div>
+        </div>
+        <div class="bg-slate-50 rounded-xl border border-slate-200 p-3.5 text-xs space-y-2">
+          <div class="flex justify-between"><span class="text-slate-500">Huyết áp:</span><b>${isSymptom ? 'Chưa đo' : `${rec.bp} mmHg`}</b></div>
+          <div class="flex justify-between"><span class="text-slate-500">Chỉ số BMI:</span><b>${rec.bmi || '--'} kg/m²</b></div>
+          ${!isSymptom ? `<div class="flex justify-between"><span class="text-slate-500">Cholesterol:</span><b>Mức ${rec.chol || rec.cholesterol || 1}</b></div>
+          <div class="flex justify-between"><span class="text-slate-500">Đường huyết (Glucose):</span><b>Mức ${rec.gluc || 1}</b></div>` : ''}
+          <div class="flex justify-between"><span class="text-slate-500">Hút thuốc / Rượu bia / Vận động:</span><b>${yesNo(rec.smoke)} / ${yesNo(rec.alco)} / ${yesNo(rec.active)}</b></div>
+        </div>
+        ${isSymptom && Array.isArray(factors) && factors.length > 0 ? `
+        <div class="bg-slate-50 rounded-xl border border-slate-200 p-3.5 text-xs">
+          <div class="font-bold text-slate-700 mb-1.5">Dấu hiệu & yếu tố đã ghi nhận:</div>
+          <ul class="list-disc pl-5 space-y-1 text-slate-600">${factors.map(f => `<li>${f}</li>`).join('')}</ul>
+        </div>` : ''}
+        <div class="bg-sky-50 border border-sky-200 rounded-xl p-3.5 text-xs text-slate-800 leading-relaxed">
+          <div class="font-bold text-sky-900 mb-1">Khuyến nghị theo dõi:</div>
+          ${rec.recommendation || ''}
+        </div>
+      </div>
+      <div class="p-4 border-t border-slate-100 flex justify-end">
+        <button onclick="document.getElementById('record-detail-modal')?.remove()" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">Đóng</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
 }
