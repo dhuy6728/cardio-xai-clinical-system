@@ -87,7 +87,7 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
       return;
     }
 
-    if (!_isDoctor && _symptomMode) {
+    if (_symptomMode) {
       _runSymptomScreening();
       return;
     }
@@ -515,53 +515,53 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
 
                         // Header phần 2: Huyết áp & Sinh hóa (hoặc Triệu chứng)
                         Text(
-                          _symptomMode && !_isDoctor
+                          _symptomMode
                               ? 'Khảo sát triệu chứng & tiền sử'
                               : 'Huyết áp & chỉ số sinh hóa',
                           style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: themeColor),
                         ),
-                        if (!_isDoctor) ...[
-                          const SizedBox(height: 8),
-                          InkWell(
-                            borderRadius: BorderRadius.circular(10),
-                            onTap: () {
-                              setState(() {
-                                _symptomMode = !_symptomMode;
-                                _analysisResult = null;
-                                _symptomTriageResult = null;
-                              });
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: _symptomMode ? const Color(0xFFE0F2FE) : const Color(0xFFF8FAFC),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: _symptomMode ? themeColor : const Color(0xFFE2E8F0),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    _symptomMode ? Icons.check_box : Icons.check_box_outline_blank,
-                                    size: 18,
-                                    color: _symptomMode ? themeColor : const Color(0xFF64748B),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  const Expanded(
-                                    child: Text(
-                                      'Tôi chưa có máy đo huyết áp (Sàng lọc bằng triệu chứng)',
-                                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
-                                    ),
-                                  ),
-                                ],
+                        const SizedBox(height: 8),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () {
+                            setState(() {
+                              _symptomMode = !_symptomMode;
+                              _analysisResult = null;
+                              _symptomTriageResult = null;
+                            });
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: _symptomMode ? const Color(0xFFE0F2FE) : const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: _symptomMode ? themeColor : const Color(0xFFE2E8F0),
                               ),
                             ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  _symptomMode ? Icons.check_box : Icons.check_box_outline_blank,
+                                  size: 18,
+                                  color: _symptomMode ? themeColor : const Color(0xFF64748B),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _isDoctor
+                                        ? 'Chưa có số đo huyết áp (Sàng lọc bằng triệu chứng)'
+                                        : 'Tôi chưa có máy đo huyết áp (Sàng lọc bằng triệu chứng)',
+                                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ],
+                        ),
                         const SizedBox(height: 12),
 
-                        if (!_isDoctor && _symptomMode) ...[
+                        if (_symptomMode) ...[
                           _buildSymptomOption(
                             title: 'Đau thắt / tức nặng vùng ngực (đặc biệt khi gắng sức)',
                             value: _symChestPain,
@@ -665,19 +665,18 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
                             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: themeColor, width: 1.5)),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                           ),
-                          items: [
-                            if (!_isDoctor)
-                              const DropdownMenuItem(
-                                value: 0,
-                                child: Text(
-                                  'Chưa xét nghiệm (Ước lượng mức nền)',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontSize: 13, fontStyle: FontStyle.italic, color: Color(0xFF475569)),
-                                ),
+                          items: const [
+                            DropdownMenuItem(
+                              value: 0,
+                              child: Text(
+                                'Chưa xét nghiệm (Ước lượng mức nền)',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 13, fontStyle: FontStyle.italic, color: Color(0xFF475569)),
                               ),
-                            const DropdownMenuItem(value: 1, child: Text('Mức 1: Bình thường (< 5.2 mmol/L)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13))),
-                            const DropdownMenuItem(value: 2, child: Text('Mức 2: Hơi cao (5.2 - 6.2 mmol/L)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13))),
-                            const DropdownMenuItem(value: 3, child: Text('Mức 3: Rất cao (> 6.2 mmol/L)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13))),
+                            ),
+                            DropdownMenuItem(value: 1, child: Text('Mức 1: Bình thường (< 5.2 mmol/L)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13))),
+                            DropdownMenuItem(value: 2, child: Text('Mức 2: Hơi cao (5.2 - 6.2 mmol/L)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13))),
+                            DropdownMenuItem(value: 3, child: Text('Mức 3: Rất cao (> 6.2 mmol/L)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13))),
                           ],
                           onChanged: (v) => setState(() => _cholesterol = v),
                         ),
@@ -698,19 +697,18 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
                             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: themeColor, width: 1.5)),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                           ),
-                          items: [
-                            if (!_isDoctor)
-                              const DropdownMenuItem(
-                                value: 0,
-                                child: Text(
-                                  'Chưa xét nghiệm (Ước lượng mức nền)',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontSize: 13, fontStyle: FontStyle.italic, color: Color(0xFF475569)),
-                                ),
+                          items: const [
+                            DropdownMenuItem(
+                              value: 0,
+                              child: Text(
+                                'Chưa xét nghiệm (Ước lượng mức nền)',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 13, fontStyle: FontStyle.italic, color: Color(0xFF475569)),
                               ),
-                            const DropdownMenuItem(value: 1, child: Text('Mức 1: Bình thường (< 5.6 mmol/L)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13))),
-                            const DropdownMenuItem(value: 2, child: Text('Mức 2: Tiền ĐTĐ (5.6 - 6.9 mmol/L)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13))),
-                            const DropdownMenuItem(value: 3, child: Text('Mức 3: Đái tháo đường (≥ 7.0 mmol/L)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13))),
+                            ),
+                            DropdownMenuItem(value: 1, child: Text('Mức 1: Bình thường (< 5.6 mmol/L)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13))),
+                            DropdownMenuItem(value: 2, child: Text('Mức 2: Tiền ĐTĐ (5.6 - 6.9 mmol/L)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13))),
+                            DropdownMenuItem(value: 3, child: Text('Mức 3: Đái tháo đường (≥ 7.0 mmol/L)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13))),
                           ],
                           onChanged: (v) => setState(() => _gluc = v),
                         ),
@@ -777,9 +775,11 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
                                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                                 : const Icon(Icons.analytics_outlined, size: 20),
                             label: Text(
-                              _isDoctor
-                                  ? 'Phân tích lâm sàng & lưu kho lưu trữ'
-                                  : (_symptomMode ? 'Sàng lọc triệu chứng tim mạch' : 'Đánh giá nguy cơ & lưu kho lưu trữ'),
+                              _symptomMode
+                                  ? 'Sàng lọc triệu chứng tim mạch'
+                                  : (_isDoctor
+                                      ? 'Phân tích lâm sàng & lưu kho lưu trữ'
+                                      : 'Đánh giá nguy cơ & lưu kho lưu trữ'),
                               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                             ),
                             style: ElevatedButton.styleFrom(
