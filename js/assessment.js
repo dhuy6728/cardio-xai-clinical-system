@@ -154,25 +154,75 @@ function submitPatientAssessment(e) {
     if (smoke) { score += 1; factors.push('Đang hút thuốc lá'); }
     if (!active) { score += 1; factors.push('Ít vận động thể lực'); }
 
-    let level, badge, boxClass, advice;
+    let level, badge, boxClass, advice, severity;
     if ((chestPain && shortBreath) || score >= 5) {
+      severity = 2;
       level = 'Cảnh báo cao — Cần đi khám sớm';
       badge = 'bg-red-100 text-red-700';
       boxClass = 'bg-red-50 border-red-500 text-red-900';
       advice = 'Bạn có nhiều triệu chứng/yếu tố cảnh báo tim mạch quan trọng. Hãy đến cơ sở y tế gần nhất để đo huyết áp, điện tâm đồ (ECG) và kiểm tra chuyên khoa Tim mạch sớm.';
     } else if (score >= 2) {
+      severity = 1;
       level = 'Cảnh báo trung bình — Nên đo huyết áp';
       badge = 'bg-amber-100 text-amber-700';
       boxClass = 'bg-amber-50 border-amber-500 text-amber-900';
       advice = 'Bạn có một số dấu hiệu hoặc yếu tố nguy cơ cần lưu ý. Bạn nên ghé nhà thuốc/trạm y tế để đo huyết áp chuẩn xác và quay lại nhập số đo để AI phân tích chi tiết.';
     } else {
+      severity = 0;
       level = 'Triệu chứng hiện tại thấp';
       badge = 'bg-emerald-100 text-emerald-700';
       boxClass = 'bg-emerald-50 border-emerald-500 text-emerald-900';
       advice = 'Chưa ghi nhận triệu chứng tim mạch đáng lo ngại. Hãy tiếp tục duy trì lối sống lành mạnh và kiểm tra huyết áp định kỳ 6 tháng/lần.';
     }
 
-    if (typeof showToast === 'function') showToast("Đã hoàn tất sàng lọc triệu chứng tim mạch!", "info");
+    // Lưu vào kho lưu trữ cục bộ (localStorage) và đồng bộ lên Firebase Cloud Firestore
+    const currentUser = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+    const patientDisplayName = currentUser ? currentUser.fullName : 'Bệnh nhân';
+    const now = new Date();
+    const dateFormatted = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const genderVal = parseInt(document.querySelector('input[name="p-gender"]:checked')?.value || '2');
+    const alcoChecked = document.getElementById('p-alco')?.checked ? 1 : 0;
+
+    if (typeof addSubmittedRecord === 'function') {
+      addSubmittedRecord({
+        assessment_type: 'symptom_screening',
+        assessmentType: 'symptom_screening',
+        roleType: 'patient',
+        patientName: patientDisplayName,
+        patient_name: patientDisplayName,
+        userId: currentUser ? currentUser.id : null,
+        user_id: currentUser ? currentUser.id : null,
+        age,
+        gender: genderVal,
+        height,
+        weight,
+        bmi,
+        ap_hi: null,
+        ap_lo: null,
+        bp: 'Chưa đo',
+        chol: null,
+        cholesterol: null,
+        gluc: null,
+        smoke: smoke ? 1 : 0,
+        alco: alcoChecked,
+        active: active ? 1 : 0,
+        riskProb: null,
+        risk_probability: null,
+        riskLevel: level,
+        risk_level: level,
+        symptomSeverity: severity,
+        symptom_severity: severity,
+        symptomScore: score,
+        symptom_score: score,
+        symptomFactors: factors,
+        symptom_factors: factors,
+        date: dateFormatted,
+        created_at: dateFormatted,
+        recommendation: advice
+      });
+    }
+
+    if (typeof showToast === 'function') showToast("Đã hoàn tất sàng lọc triệu chứng và lưu vào kho lưu trữ!", "success");
 
     const resultBox = document.getElementById('patient-result-box');
     if (resultBox) {

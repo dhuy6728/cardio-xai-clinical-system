@@ -317,6 +317,73 @@ class ApiService {
     return result;
   }
 
+  /// Lưu kết quả sàng lọc triệu chứng (không dùng chỉ số huyết áp / sinh hóa) vào bộ nhớ đệm và Firebase Firestore
+  static Future<Map<String, dynamic>> saveSymptomScreeningRecord({
+    required String patientName,
+    required int age,
+    required int gender,
+    required double height,
+    required double weight,
+    required String bmi,
+    required int smoke,
+    required int alco,
+    required int active,
+    required int severity,
+    required int score,
+    required String level,
+    required List<String> factors,
+    required String advice,
+    dynamic userId,
+  }) async {
+    final now = DateTime.now();
+    final dateFormatted = '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year} ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    final recId = now.millisecondsSinceEpoch;
+
+    final syncRecord = {
+      'id': recId,
+      'assessment_type': 'symptom_screening',
+      'assessmentType': 'symptom_screening',
+      'patient_name': patientName,
+      'patientName': patientName,
+      'roleType': 'patient',
+      if (userId != null) 'user_id': userId,
+      if (userId != null) 'userId': userId,
+      'age': age,
+      'gender': gender,
+      'height': height,
+      'weight': weight,
+      'bmi': bmi,
+      'ap_hi': null,
+      'ap_lo': null,
+      'bp': 'Chưa đo',
+      'cholesterol': null,
+      'chol': null,
+      'gluc': null,
+      'smoke': smoke,
+      'alco': alco,
+      'active': active,
+      'risk_probability': null,
+      'riskProb': null,
+      'risk_level': level,
+      'riskLevel': level,
+      'symptom_severity': severity,
+      'symptomSeverity': severity,
+      'symptom_score': score,
+      'symptomScore': score,
+      'symptom_factors': factors,
+      'symptomFactors': factors,
+      'date': dateFormatted,
+      'created_at': dateFormatted,
+      'recommendation': advice,
+    };
+
+    _localHistoryRecords.removeWhere((r) => r['id'].toString() == recId.toString());
+    _localHistoryRecords.insert(0, syncRecord);
+
+    await FirebaseService.saveAssessmentRecord(syncRecord);
+    return syncRecord;
+  }
+
   /// Thuật toán đánh giá nguy cơ tim mạch lâm sàng (Chuẩn ESC / Gradient Boosting)
   static FullAnalysisResult _evaluateOffline(PatientInput p) {
     final bmi = p.weight / ((p.height / 100) * (p.height / 100));

@@ -27,33 +27,33 @@ function renderPatientHistory(containerId = 'patient-records-container') {
   }
 
   container.innerHTML = records.map(rec => {
-    const isHigh = rec.riskProb >= 0.65 || (rec.riskLevel && rec.riskLevel.includes('cao'));
-    const isMod = !isHigh && (rec.riskProb >= 0.35 || (rec.riskLevel && rec.riskLevel.includes('trung')));
+    const isSymptom = (rec.assessmentType || rec.assessment_type) === 'symptom_screening';
+    const sev = rec.symptomSeverity ?? rec.symptom_severity ?? 0;
+    const prob = rec.riskProb ?? rec.risk_probability;
+    const lvl = rec.riskLevel || rec.risk_level || '';
+    const isHigh = isSymptom ? sev === 2 : (prob >= 0.65 || lvl.includes('cao'));
+    const isMod = isSymptom ? sev === 1 : (!isHigh && (prob >= 0.35 || lvl.includes('trung')));
     const badge = isHigh ? 'badge-high' : isMod ? 'badge-mod' : 'badge-low';
     const borderColor = isHigh ? 'border-red-200' : isMod ? 'border-amber-200' : 'border-emerald-200';
+    const badgeText = isSymptom ? lvl : `${lvl} (${((prob || 0) * 100).toFixed(1)}%)`;
 
-    return `
-      <div class="bg-white rounded-2xl border ${borderColor} p-5 sm:p-6 shadow-sm hover:shadow-md transition">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3 mb-3">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center font-bold text-lg">
-              <i class="fa-regular fa-calendar-check"></i>
-            </div>
-            <div>
-              <div class="text-sm font-bold text-slate-900">Ngày khám: ${rec.date}</div>
-              <div class="text-xs text-slate-400">Kho lưu trữ an toàn</div>
-            </div>
+    const metricsHtml = isSymptom ? `
+          <div>
+            <span class="text-slate-400">Huyết áp đo:</span>
+            <div class="font-bold text-slate-800 text-sm mt-0.5">Chưa đo</div>
           </div>
-          <div class="flex items-center gap-3">
-            <span class="px-3 py-1 rounded-full text-xs font-bold ${badge}">
-              ${rec.riskLevel} (${(rec.riskProb * 100).toFixed(1)}%)
-            </span>
-            <button onclick="deleteSubmittedRecord(${rec.id}, () => renderPatientHistory('${containerId}'))" title="Xóa bản ghi này" class="text-slate-300 hover:text-red-500 transition p-1">
-              <i class="fa-solid fa-trash-can"></i>
-            </button>
+          <div>
+            <span class="text-slate-400">Thể trạng BMI:</span>
+            <div class="font-bold text-slate-800 text-sm mt-0.5">${rec.bmi || '--'} kg/m²</div>
           </div>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mb-3 bg-slate-50 p-3 rounded-xl">
+          <div>
+            <span class="text-slate-400">Tuổi:</span>
+            <div class="font-bold text-slate-800 text-sm mt-0.5">${rec.age || '--'} tuổi</div>
+          </div>
+          <div>
+            <span class="text-slate-400">Điểm sàng lọc:</span>
+            <div class="font-bold text-slate-800 text-sm mt-0.5">${rec.symptomScore ?? rec.symptom_score ?? 0} điểm</div>
+          </div>` : `
           <div>
             <span class="text-slate-400">Huyết áp đo:</span>
             <div class="font-bold text-slate-800 text-sm mt-0.5">${rec.bp} mmHg</div>
@@ -64,12 +64,36 @@ function renderPatientHistory(containerId = 'patient-records-container') {
           </div>
           <div>
             <span class="text-slate-400">Cholesterol:</span>
-            <div class="font-bold text-slate-800 text-sm mt-0.5">Mức ${rec.chol || 1}</div>
+            <div class="font-bold text-slate-800 text-sm mt-0.5">Mức ${rec.chol || rec.cholesterol || 1}</div>
           </div>
           <div>
             <span class="text-slate-400">Đường huyết:</span>
             <div class="font-bold text-slate-800 text-sm mt-0.5">Mức ${rec.gluc || 1}</div>
+          </div>`;
+
+    return `
+      <div class="bg-white rounded-2xl border ${borderColor} p-5 sm:p-6 shadow-sm hover:shadow-md transition">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3 mb-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center font-bold text-lg">
+              <i class="fa-regular fa-calendar-check"></i>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-slate-900">Ngày khám: ${rec.date || rec.created_at}</div>
+              <div class="text-xs text-slate-400">${isSymptom ? 'Sàng lọc triệu chứng • Firebase Sync' : 'Kho lưu trữ an toàn'}</div>
+            </div>
           </div>
+          <div class="flex items-center gap-3">
+            <span class="px-3 py-1 rounded-full text-xs font-bold ${badge}">
+              ${badgeText}
+            </span>
+            <button onclick="deleteSubmittedRecord(${rec.id}, () => renderPatientHistory('${containerId}'))" title="Xóa bản ghi này" class="text-slate-300 hover:text-red-500 transition p-1">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mb-3 bg-slate-50 p-3 rounded-xl">
+          ${metricsHtml}
         </div>
         <p class="text-xs text-slate-600 bg-sky-50/50 p-3 rounded-lg border border-sky-100/50">
           <b>Lời khuyên chuyên môn:</b> ${rec.recommendation}
@@ -119,21 +143,26 @@ function renderDoctorHistory(containerId = 'doctor-records-container') {
         </thead>
         <tbody class="divide-y divide-slate-100">
           ${records.map(r => {
-            const isHigh = r.riskProb >= 0.65 || (r.riskLevel && r.riskLevel.includes('cao'));
-            const isMod = !isHigh && (r.riskProb >= 0.35 || (r.riskLevel && r.riskLevel.includes('trung')));
+            const isSymptom = (r.assessmentType || r.assessment_type) === 'symptom_screening';
+            const sev = r.symptomSeverity ?? r.symptom_severity ?? 0;
+            const prob = r.riskProb ?? r.risk_probability;
+            const lvl = r.riskLevel || r.risk_level || '';
+            const isHigh = isSymptom ? sev === 2 : (prob >= 0.65 || lvl.includes('cao'));
+            const isMod = isSymptom ? sev === 1 : (!isHigh && (prob >= 0.35 || lvl.includes('trung')));
             const badge = isHigh ? 'badge-high' : isMod ? 'badge-mod' : 'badge-low';
+            const badgeText = isSymptom ? lvl : `${lvl} (${((prob || 0) * 100).toFixed(1)}%)`;
             return `
               <tr class="hover:bg-slate-50/80 transition">
                 <td class="py-3 px-4 font-bold text-slate-900">
-                  <i class="fa-solid fa-user-circle text-slate-400 mr-1.5"></i> ${r.patientName || 'Bệnh nhân'}
+                  <i class="fa-solid fa-user-circle text-slate-400 mr-1.5"></i> ${r.patientName || r.patient_name || 'Bệnh nhân'}
                 </td>
-                <td class="py-3 px-4 text-xs text-slate-500">${r.date}</td>
+                <td class="py-3 px-4 text-xs text-slate-500">${r.date || r.created_at}</td>
                 <td class="py-3 px-4">
                   <span class="px-2.5 py-1 rounded-full text-xs font-bold ${badge}">
-                    ${r.riskLevel} (${(r.riskProb * 100).toFixed(1)}%)
+                    ${badgeText}
                   </span>
                 </td>
-                <td class="py-3 px-4 font-semibold text-slate-800">${r.bp}</td>
+                <td class="py-3 px-4 font-semibold text-slate-800">${isSymptom ? 'Chưa đo' : r.bp}</td>
                 <td class="py-3 px-4 font-semibold text-slate-800">${r.bmi}</td>
                 <td class="py-3 px-4 text-xs text-slate-600 max-w-xs truncate" title="${r.recommendation}">
                   ${r.recommendation}

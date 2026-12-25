@@ -81,9 +81,10 @@ function initRealtimeFirestoreSync(onUpdateCallback) {
       snapshot.forEach((doc) => {
         const d = doc.data();
         const pName = String(d.patientName || d.patient_name || '').trim().toLowerCase();
+        const isSymptom = (d.assessmentType || d.assessment_type) === 'symptom_screening';
         const hasRisk = d.riskProb !== undefined || d.risk_probability !== undefined;
         const hasBp = d.bp !== undefined || d.ap_hi !== undefined;
-        if (pName !== 'init' && hasRisk && hasBp) {
+        if (pName !== 'init' && (isSymptom || (hasRisk && hasBp))) {
           firestoreRecords.push(d);
         }
       });

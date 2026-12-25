@@ -159,12 +159,24 @@ class _HistoryScreenState extends State<HistoryScreen> {
               itemCount: records.length,
               itemBuilder: (context, index) {
                 final r = records[index];
-                final riskProb = (r['risk_probability'] as num).toDouble();
-                final isHigh = riskProb >= 0.65;
-                final isMod = riskProb >= 0.35 && riskProb < 0.65;
+                final isSymptom = r['assessment_type'] == 'symptom_screening';
+                final double? riskProb = r['risk_probability'] is num
+                    ? (r['risk_probability'] as num).toDouble()
+                    : null;
+                final int severity = isSymptom
+                    ? ((r['symptom_severity'] is num) ? (r['symptom_severity'] as num).toInt() : 0)
+                    : 0;
+
+                final bool isHigh = isSymptom ? severity == 2 : (riskProb ?? 0) >= 0.65;
+                final bool isMod = isSymptom ? severity == 1 : ((riskProb ?? 0) >= 0.35 && (riskProb ?? 0) < 0.65);
 
                 final badgeColor = isHigh ? Colors.red : (isMod ? Colors.orange : Colors.green);
-                final statusText = isHigh ? "Nguy cơ cao" : (isMod ? "Nguy cơ trung bình" : "Nguy cơ thấp (An toàn)");
+                final statusText = isSymptom
+                    ? (r['risk_level']?.toString() ?? 'Sàng lọc triệu chứng')
+                    : (isHigh ? "Nguy cơ cao" : (isMod ? "Nguy cơ trung bình" : "Nguy cơ thấp (An toàn)"));
+                final badgeLabel = isSymptom
+                    ? statusText
+                    : '$statusText (${((riskProb ?? 0) * 100).toStringAsFixed(1)}%)';
 
                 final dateStr = r['created_at'] != null
                     ? r['created_at'].toString().replaceFirst('T', ' ').split('.').first
@@ -218,7 +230,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
-                                '$statusText (${(riskProb * 100).toStringAsFixed(1)}%)',
+                                badgeLabel,
                                 style: TextStyle(
                                   color: badgeColor.shade900,
                                   fontSize: 11,
@@ -255,12 +267,19 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
-                            children: [
-                              _buildMiniMetric('Huyết áp', '${r['ap_hi']}/${r['ap_lo']} mmHg'),
-                              _buildMiniMetric('BMI', '${r['bmi'] ?? '--'} kg/m²'),
-                              _buildMiniMetric('Tuổi', '${r['age']} tuổi'),
-                              _buildMiniMetric('Cholesterol', 'Mức ${r['cholesterol']}'),
-                            ],
+                            children: isSymptom
+                                ? [
+                                    _buildMiniMetric('Huyết áp', 'Chưa đo'),
+                                    _buildMiniMetric('BMI', '${r['bmi'] ?? '--'} kg/m²'),
+                                    _buildMiniMetric('Tuổi', '${r['age'] ?? '--'} tuổi'),
+                                    _buildMiniMetric('Sàng lọc', '${r['symptom_score'] ?? 0} điểm'),
+                                  ]
+                                : [
+                                    _buildMiniMetric('Huyết áp', '${r['ap_hi']}/${r['ap_lo']} mmHg'),
+                                    _buildMiniMetric('BMI', '${r['bmi'] ?? '--'} kg/m²'),
+                                    _buildMiniMetric('Tuổi', '${r['age']} tuổi'),
+                                    _buildMiniMetric('Cholesterol', 'Mức ${r['cholesterol']}'),
+                                  ],
                           ),
                         ),
 

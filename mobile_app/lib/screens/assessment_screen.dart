@@ -934,10 +934,29 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
       };
     });
 
+    // Lưu vào bộ nhớ đệm cục bộ & đồng bộ lên Firebase Cloud Firestore
+    ApiService.saveSymptomScreeningRecord(
+      patientName: _effectiveName,
+      age: age.toInt(),
+      gender: _gender,
+      height: height,
+      weight: weight,
+      bmi: bmi.toStringAsFixed(1),
+      smoke: _smoke ? 1 : 0,
+      alco: _alco ? 1 : 0,
+      active: _active ? 1 : 0,
+      severity: severity,
+      score: score,
+      level: level,
+      factors: notedFactors,
+      advice: advice,
+      userId: widget.user?['id'],
+    );
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Đã hoàn tất sàng lọc triệu chứng tim mạch!'),
-        backgroundColor: Color(0xFF0284C7),
+        content: Text('Đã hoàn tất sàng lọc triệu chứng và lưu vào kho lưu trữ!'),
+        backgroundColor: Color(0xFF16A34A),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -1077,6 +1096,19 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
                 res['advice'] as String,
                 style: const TextStyle(fontSize: 12.5, height: 1.45, color: Color(0xFF1E293B)),
               ),
+            ),
+            const SizedBox(height: 10),
+            const Row(
+              children: [
+                Icon(Icons.check_circle, size: 16, color: Color(0xFF16A34A)),
+                SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Đã tự động lưu vào kho lưu trữ & đồng bộ Firebase.',
+                    style: TextStyle(fontSize: 11.5, color: Color(0xFF166534), fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

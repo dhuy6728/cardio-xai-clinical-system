@@ -126,6 +126,8 @@ class FirebaseService {
   static bool _isValidAssessmentDoc(Map<String, dynamic> raw) {
     final pName = (raw['patient_name'] ?? raw['patientName'] ?? '').toString().trim().toLowerCase();
     if (pName == 'init') return false;
+    final type = (raw['assessment_type'] ?? raw['assessmentType'] ?? '').toString();
+    if (type == 'symptom_screening') return true;
     final hasRisk = raw['risk_probability'] != null || raw['riskProb'] != null;
     final hasBp = raw['ap_hi'] != null || raw['bp'] != null;
     return hasRisk && hasBp;
@@ -133,6 +135,38 @@ class FirebaseService {
 
   /// Chuẩn hóa record để tương thích 100% giữa Web (camelCase) và Mobile/FastAPI (snake_case)
   static Map<String, dynamic> normalizeRecord(Map<String, dynamic> raw, String docId) {
+    final isSymptom = (raw['assessment_type'] ?? raw['assessmentType'] ?? '') == 'symptom_screening';
+
+    if (isSymptom) {
+      final dateStr = raw['date'] ?? raw['created_at'] ?? 'Gần đây';
+      final sev = raw['symptom_severity'] ?? raw['symptomSeverity'] ?? 0;
+      return {
+        'id': raw['id'] ?? docId,
+        'assessment_type': 'symptom_screening',
+        'patient_name': raw['patientName'] ?? raw['patient_name'] ?? 'Bệnh nhân',
+        'roleType': raw['roleType'] ?? 'patient',
+        'risk_probability': null,
+        'risk_level': raw['riskLevel'] ?? raw['risk_level'] ?? (sev == 2 ? 'Cảnh báo cao — Cần đi khám sớm' : sev == 1 ? 'Cảnh báo trung bình — Nên đo huyết áp' : 'Triệu chứng hiện tại thấp'),
+        'symptom_severity': (sev is num) ? sev.toInt() : 0,
+        'symptom_score': (raw['symptom_score'] ?? raw['symptomScore'] ?? 0) is num
+            ? ((raw['symptom_score'] ?? raw['symptomScore'] ?? 0) as num).toInt()
+            : 0,
+        'symptom_factors': raw['symptom_factors'] ?? raw['symptomFactors'] ?? [],
+        'ap_hi': null,
+        'ap_lo': null,
+        'bp': 'Chưa đo',
+        'bmi': raw['bmi']?.toString() ?? '--',
+        'age': raw['age'] ?? '--',
+        'cholesterol': null,
+        'gluc': null,
+        'smoke': raw['smoke'] ?? 0,
+        'alco': raw['alco'] ?? 0,
+        'active': raw['active'] ?? 1,
+        'created_at': dateStr,
+        'recommendation': raw['recommendation'] ?? raw['advice'] ?? '',
+      };
+    }
+
     // Parse huyết áp
     int apHi = 120;
     int apLo = 80;
@@ -159,6 +193,7 @@ class FirebaseService {
 
     return {
       'id': raw['id'] ?? docId,
+      'assessment_type': 'ai_model',
       'patient_name': raw['patientName'] ?? raw['patient_name'] ?? 'Bệnh nhân',
       'roleType': raw['roleType'] ?? 'patient',
       'risk_probability': riskProb,
